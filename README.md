@@ -9,7 +9,8 @@ It is a web app that installs to the phone's Home Screen and works with no inter
 | File | What it is |
 |---|---|
 | `index.html` | The whole app: layout, styles and logic |
-| `sw.js` | Service worker. Saves the app on the phone so it opens offline |
+| `sw.js` | Service worker. Saves the app on the phone so it opens offline. Never updates the app by itself |
+| `version.json` | The current version number and the list of files that make up the app. Read only when "Check for update" is tapped |
 | `manifest.webmanifest` | Name, colours and icons used when installing |
 | `icons/` | Home Screen icons |
 | `vendor/` | Leaflet, the map library used by the location picker (BSD licence, file included) |
@@ -38,12 +39,12 @@ The app asks where you are when it opens. Nothing is sent anywhere: distances ar
 
 - **Set each shop's location once.** Open the shop and tap **Set location**. You can do it while you are there (**I'm here now**), in advance (**Pick on a map**), or by choosing **Same place as another shop**.
 - **Shopping centres.** Shops that share a place are shown together on the start screen. Tap the bar to pick which list to open.
-- **Arrival distance.** A shop counts as "here" within 200 m. Change it to 100 m or 400 m under **Backup & settings**.
+- **Arrival distance.** A shop counts as "here" within 200 m. Change it to 100 m or 400 m under **Settings**.
 - **The map is the one part that needs internet.** It loads map images for the area you view from OpenStreetMap. Everything else about location works offline.
 - **Start screen.** Shows the shop you are at, or the nearest one, and opens its list with one tap.
 - **Project route.** A project lists its shops in the shortest order to visit them from where you are. Distances are straight lines, not roads.
 - A web app only gets your position while it is open, so it cannot pop up by itself when you arrive.
-- Turn it off under **Backup & settings** on the start screen.
+- Turn it off under **Settings** (the gear on the start screen).
 
 ## Sharing a list
 
@@ -54,11 +55,24 @@ There is no server, so lists do not sync live. Instead:
 
 Shops and the project named in the message are created if they are missing. Pasting an updated list again only adds what is new.
 
+## Appearance
+
+**Settings → Appearance** has Auto, Light and Dark. Auto follows the phone's own light or dark setting.
+
+## Releasing a new version
+
+1. Change the app files.
+2. Raise the version number in two places so they match: `APP_VERSION` in `index.html` and `"version"` in `version.json`.
+3. If a file was added, add it to `"files"` in `version.json`.
+4. Push to `main` and to `gh-pages` (the live app is served from `gh-pages`).
+
+Phones keep their current version until someone taps **Check for update**.
+
 ## Good to know
 
 - **Always open it from the Home Screen icon.** The icon has its own saved data, separate from Safari.
-- **Back up now and then.** Start screen → Export backup. Removing the icon from the Home Screen removes the saved lists, and a backup file is the only way to get them back or move them to another phone.
-- **Updating the app.** Change the files in the repository. Phones pick up the new version in the background the next time the app is opened online, and show it the launch after that. Saved lists are not affected.
+- **Back up now and then.** Settings → Export backup. Removing the icon from the Home Screen removes the saved lists, and a backup file is the only way to get them back or move them to another phone.
+- **Updating the app.** The copy on the phone never changes by itself. Open **Settings** (the gear on the start screen) and tap **Check for update**. If there is a newer version it is downloaded and the app restarts; saved lists are not affected.
 
 ## Checking that offline works
 
