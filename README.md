@@ -12,6 +12,7 @@ It is a web app that installs to the phone's Home Screen and works with no inter
 | `sw.js` | Service worker. Saves the app on the phone so it opens offline |
 | `manifest.webmanifest` | Name, colours and icons used when installing |
 | `icons/` | Home Screen icons |
+| `vendor/` | Leaflet, the map library used by the location picker (BSD licence, file included) |
 | `fonts/` | Inter and Fraunces, stored locally so nothing loads from the internet (SIL Open Font License, licence files included) |
 
 ## Put it online with GitHub Pages
@@ -35,7 +36,10 @@ Open it once while online. After that it works without internet, including from 
 
 The app asks where you are when it opens. Nothing is sent anywhere: distances are worked out on the phone, and it works without internet.
 
-- **Save each shop once.** While you are in a shop, open it and tap **Save location**.
+- **Set each shop's location once.** Open the shop and tap **Set location**. You can do it while you are there (**I'm here now**), in advance (**Pick on a map**), or by choosing **Same place as another shop**.
+- **Shopping centres.** Shops that share a place are shown together on the start screen. Tap the bar to pick which list to open.
+- **Arrival distance.** A shop counts as "here" within 200 m. Change it to 100 m or 400 m under **Backup & settings**.
+- **The map is the one part that needs internet.** It loads map images for the area you view from OpenStreetMap. Everything else about location works offline.
 - **Start screen.** Shows the shop you are at, or the nearest one, and opens its list with one tap.
 - **Project route.** A project lists its shops in the shortest order to visit them from where you are. Distances are straight lines, not roads.
 - A web app only gets your position while it is open, so it cannot pop up by itself when you arrive.

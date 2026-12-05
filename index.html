@@ -165,6 +165,17 @@
   .locrow{display:flex;gap:10px;}
   .locrow .reset{flex:1;}
   .locrow .lc{flex:0 0 auto;width:auto;padding:14px 16px;}
+  .tool.wide{display:block;width:100%;padding:13px;margin-bottom:10px;}
+  .seg{display:flex;gap:8px;margin-bottom:12px;}
+  .seg button{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);background:#fff;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;}
+  .seg button.on{background:var(--spruce);border-color:var(--spruce);color:#fff;}
+  .mapwrap{flex:1;position:relative;min-height:320px;z-index:0;background:#E9E6DF;}
+  #map{position:absolute;inset:0;}
+  .mappin{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--spruce);background:rgba(47,93,80,.18);pointer-events:none;z-index:900;box-shadow:0 0 0 2px rgba(255,255,255,.9);}
+  .mappin::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--spruce);}
+  .mapnote{position:absolute;left:12px;right:12px;top:12px;z-index:900;font-size:13px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.92);border-radius:10px;padding:9px 12px;pointer-events:none;}
+  .mapnote:empty{display:none;}
+  .usebtn{width:100%;padding:15px;border:none;border-radius:13px;background:var(--spruce);color:#fff;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit;}
 </style>
 </head>
 <body>
@@ -226,7 +237,7 @@
     <div class="freq" id="freqWrap"><h3>Frequently bought here</h3><div class="chips" id="freqChips"></div></div>
     <div class="footbar">
       <button class="reset" onclick="sendShop()">Send this list</button>
-      <div class="locrow"><button class="reset" id="locBtn" onclick="saveShopLoc()">&#128205; Save location</button><button class="reset lc" id="locClear" onclick="clearShopLoc()" style="display:none">Clear</button></div>
+      <button class="reset" id="locBtn" onclick="openLocSheet()">&#128205; Set location</button>
       <button class="reset" onclick="resetStore()">Start a new trip &#8212; uncheck all</button>
       <button class="delbtn" onclick="deleteStore()">Delete this shop</button>
     </div>
@@ -327,6 +338,8 @@
         </div></div>
       <div class="field"><label>Location</label>
         <div class="pvw" id="locStatus" style="margin:0 0 10px"></div>
+        <div class="pvw" style="margin:0 0 8px">Counts as &#8220;at the shop&#8221; within:</div>
+        <div class="seg" id="radSeg"><button data-r="100" onclick="setRadius(100)">100 m</button><button data-r="200" onclick="setRadius(200)">200 m</button><button data-r="400" onclick="setRadius(400)">400 m</button></div>
         <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div>
     </div>
   </div>
@@ -337,6 +350,31 @@
         <textarea class="pastebox" id="sendText" readonly></textarea></div>
       <div class="pvw">The other person copies it and uses &#8220;Paste a list from a message&#8221; in their Aisle.</div>
     </div>
+  </div>
+  <div class="sheet-bg" id="locBg">
+    <div class="sheet"><h2>Where is <span id="lsName"></span>?</h2>
+      <div class="pvw" id="lsStatus" style="margin:0 0 12px"></div>
+      <button class="tool wide" onclick="saveShopLoc()">I&#8217;m here now</button>
+      <button class="tool wide" onclick="openMapPicker()">Pick on a map</button>
+      <div class="pvw" style="margin:0 0 14px">The map needs internet. It loads map images for the area you view from OpenStreetMap.</div>
+      <div class="field" id="lsSameWrap"><label>Same place as another shop</label><select id="lsSame" onchange="copyShopLoc(this.value)"></select></div>
+      <button class="link-del" id="lsClear" onclick="clearShopLoc()">Remove location</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="hereBg">
+    <div class="sheet"><h2>You&#8217;re here</h2>
+      <div class="pvw" style="margin:0 0 6px">These shops share this place. Pick a list.</div>
+      <div id="hereList"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="mapPick">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="closeMapPicker()">&#8249; Cancel</button><div class="eyebrow" style="margin-top:4px">Move the map under the circle</div><h1 id="mpTitle">Shop</h1></div>
+    </header>
+    <div class="mapwrap"><div id="map"></div><div class="mappin"></div><div class="mapnote" id="mapNote"></div></div>
+    <div class="footbar"><button class="reset" onclick="mapToMe()">Go to my position</button><button class="usebtn" onclick="useMapSpot()">Use this spot</button></div>
   </div>
   <div id="toast"></div>
 </div>
@@ -543,13 +581,13 @@
     else if(route){
       const names=route.order.map(k=>esc(data.stores[k].name)).join(' → ');
       const miss=route.missing.map(k=>esc(data.stores[k].name)).join(', ');
-      el.insertAdjacentHTML('beforeend','<div class="route">'+(route.order.length>1?'Shortest route from here: ':'Nearest stop: ')+names+'<small>About '+fmtDist(route.total)+' in a straight line'+(miss?' · no location saved for '+miss:'')+'</small></div>');
+      el.insertAdjacentHTML('beforeend','<div class="route">'+(route.order.length>1?'Shortest route from here: ':'Nearest stop: ')+names+'<small>'+(route.total<30?'All in one place, where you are now':'About '+fmtDist(route.total)+' in a straight line')+(miss?' · no location saved for '+miss:'')+'</small></div>');
     }else if(wantLoc()&&here){
-      el.insertAdjacentHTML('beforeend','<div class="route">No route yet<small>Open each shop while you are there and tap Save location.</small></div>');
+      el.insertAdjacentHTML('beforeend','<div class="route">No route yet<small>Open each shop and tap Set location.</small></div>');
     }
     groups.forEach(g=>{
       const h=document.createElement('div');h.className='grouphdr';
-      h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?fmtDist(leg[g.key])+' · ':'')+g.open+' left</span>';
+      h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?legText(leg[g.key])+' · ':'')+g.open+' left</span>';
       el.appendChild(h);
       g.items.filter(i=>!i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
       g.items.filter(i=>i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
@@ -941,26 +979,69 @@
     return r?' &#183; '+fmtDist(r.total)+' route':'';
   }
   function storeSub(s,open){return open+' left to buy'+((wantLoc()&&here&&s.loc)?' · '+fmtDist(dist(here,s.loc)):'');}
+  function atRadius(){const r=data.settings&&data.settings.radius;return (r===100||r===400)?r:200;}
+  function setRadius(r){data.settings=data.settings||{};data.settings.radius=r;save();refreshLocUI();}
+  // every shop with a saved location that you are standing at (a shopping centre gives several)
+  function shopsHere(){
+    if(!here)return [];
+    return Object.keys(data.stores).filter(k=>data.stores[k].loc).map(k=>({key:k,d:dist(here,data.stores[k].loc)})).filter(x=>x.d<=atRadius()).sort((a,b)=>a.d-b.d);
+  }
+  function legText(d){return d<30?'same place':fmtDist(d);}
   function updateHereBar(){
     const b=document.getElementById('hereBar');if(!b)return;
     if(!wantLoc()||!here){b.style.display='none';return;}
     const nb=nearestShop();b.style.display='flex';
-    if(!nb){b.className='herebar';b.innerHTML='<span>&#128205;</span><span class="hb-t">No shop locations saved yet<span class="hb-s">When you are in a shop, open it and tap Save location.</span></span>';return;}
-    const s=data.stores[nb.key],open=openCount(s.items),at=nb.d<=200;
+    if(!nb){b.className='herebar';b.innerHTML='<span>&#128205;</span><span class="hb-t">No shop locations saved yet<span class="hb-s">Open a shop and tap Set location.</span></span>';return;}
+    const hereList=shopsHere();
+    if(hereList.length>1){
+      const names=hereList.map(x=>data.stores[x.key].name);
+      const total=hereList.reduce((n,x)=>n+openCount(data.stores[x.key].items),0);
+      b.className='herebar at';
+      b.innerHTML='<span>&#128205;</span><span class="hb-t">You’re at '+esc(names.slice(0,2).join(', '))+(names.length>2?' +'+(names.length-2):'')+'<span class="hb-s">'+total+' left to buy in '+names.length+' shops</span></span><span class="chev">&#8250;</span>';
+      return;
+    }
+    const s=data.stores[nb.key],open=openCount(s.items),at=hereList.length===1;
     b.className='herebar'+(at?' at':'');
     b.innerHTML='<span>&#128205;</span><span class="hb-t">'+(at?'You’re at '+esc(s.name):'Nearest: '+esc(s.name)+' · '+fmtDist(nb.d))+'<span class="hb-s">'+open+' left to buy</span></span><span class="chev">&#8250;</span>';
   }
-  function openNearest(){const nb=nearestShop();if(nb)openStore(nb.key);else go('stores');}
+  function openNearest(){
+    const hereList=shopsHere();
+    if(hereList.length>1){
+      const el=document.getElementById('hereList');el.innerHTML='';
+      hereList.forEach(x=>{
+        const s=data.stores[x.key],open=openCount(s.items);
+        const row=document.createElement('div');row.className='row';row.style.padding='15px 0';row.style.background='none';
+        row.innerHTML='<div style="flex:1"><div class="name">'+esc(s.name)+'</div><div class="rsub">'+open+' left to buy</div></div><div class="meta"><span class="pill">'+open+'</span><span class="chev">&#8250;</span></div>';
+        row.onclick=()=>{document.getElementById('hereBg').classList.remove('open');openStore(x.key);};
+        el.appendChild(row);
+      });
+      document.getElementById('hereBg').classList.add('open');return;
+    }
+    const nb=nearestShop();if(nb)openStore(nb.key);else go('stores');
+  }
   function refreshLocUI(){
     updateHereBar();updateLocStatus();
     const a=document.querySelector('.screen.active');const id=a?a.id:'';
     if(id==='stores')renderStores();else if(id==='projects')renderProjects();else if(id==='projDetail')renderProjItems();
   }
   function updateLocBtn(){
-    const s=data.stores[currentStore],b=document.getElementById('locBtn'),c=document.getElementById('locClear');if(!s||!b)return;
-    b.innerHTML=s.loc?'&#128205; Location saved · update to here':'&#128205; Save location — I’m here now';
-    c.style.display=s.loc?'':'none';
+    const s=data.stores[currentStore],b=document.getElementById('locBtn');if(!s||!b)return;
+    b.innerHTML=s.loc?'&#128205; Location saved · change':'&#128205; Set location';
   }
+  function openLocSheet(){
+    const s=data.stores[currentStore];if(!s)return;
+    document.getElementById('lsName').textContent=s.name;
+    const others=Object.keys(data.stores).filter(k=>k!==currentStore&&data.stores[k].loc);
+    const twins=s.loc?others.filter(k=>dist(s.loc,data.stores[k].loc)<15).map(k=>data.stores[k].name):[];
+    document.getElementById('lsStatus').textContent=s.loc
+      ?'Location saved'+(twins.length?' · same place as '+twins.join(', '):'')+((wantLoc()&&here)?' · '+fmtDist(dist(here,s.loc))+' from you':'')+'.'
+      :'No location yet. You can set it now or before you go there.';
+    document.getElementById('lsSameWrap').style.display=others.length?'':'none';
+    document.getElementById('lsSame').innerHTML='<option value="">Choose a shop…</option>'+others.map(k=>'<option value="'+k+'">'+esc(data.stores[k].name)+'</option>').join('');
+    document.getElementById('lsClear').style.display=s.loc?'':'none';
+    document.getElementById('locBg').classList.add('open');
+  }
+  function closeLocSheet(){document.getElementById('locBg').classList.remove('open');}
   function saveShopLoc(){
     const key=currentStore;
     if(!('geolocation' in navigator)){flash('Location is not available on this device');return;}
@@ -970,15 +1051,67 @@
       const acc=Math.round(p.coords.accuracy||0);
       s.loc={lat:p.coords.latitude,lng:p.coords.longitude,acc:acc};
       here={lat:s.loc.lat,lng:s.loc.lng,acc:acc,t:Date.now()};locState='ok';
-      save();if(currentStore===key)updateLocBtn();
+      save();if(currentStore===key){updateLocBtn();closeLocSheet();}
       flash(acc>100?'Saved, but rough (within '+fmtDist(acc)+'). Update it later for a better fix.':'Location saved for '+s.name);
     },err=>{flash((err&&err.code===1)?'Location is blocked. Allow it for this app in your phone settings.':'Could not find your position. Try again near the entrance.');},
     {enableHighAccuracy:true,timeout:20000,maximumAge:0});
   }
+  function copyShopLoc(k){
+    const s=data.stores[currentStore],o=data.stores[k];if(!s||!o||!o.loc)return;
+    s.loc={lat:o.loc.lat,lng:o.loc.lng,acc:o.loc.acc||0};save();updateLocBtn();closeLocSheet();
+    flash('Same place as '+o.name);
+  }
   function clearShopLoc(){
     const s=data.stores[currentStore];if(!s||!s.loc)return;
     if(!confirm('Forget the saved location for '+s.name+'?'))return;
-    delete s.loc;save();updateLocBtn();flash('Location cleared');
+    delete s.loc;save();updateLocBtn();closeLocSheet();flash('Location removed');
+  }
+
+  // ---- pick a spot on a map (only this part uses the internet: map images come from OpenStreetMap) ----
+  let map=null,leafletLoading=null,mapShopKey=null;
+  function loadLeaflet(){
+    if(window.L)return Promise.resolve();
+    if(leafletLoading)return leafletLoading;
+    leafletLoading=new Promise((res,rej)=>{
+      const css=document.createElement('link');css.rel='stylesheet';css.href='vendor/leaflet.css';document.head.appendChild(css);
+      const sc=document.createElement('script');sc.src='vendor/leaflet.js';
+      sc.onload=()=>res();sc.onerror=()=>{leafletLoading=null;rej(new Error('map library did not load'));};
+      document.head.appendChild(sc);
+    });
+    return leafletLoading;
+  }
+  function openMapPicker(){
+    if(navigator.onLine===false){flash('The map needs internet. Use “I’m here now” or pick the same place as another shop.');return;}
+    const key=currentStore,s=data.stores[key];if(!s)return;
+    loadLeaflet().then(()=>{
+      mapShopKey=key;closeLocSheet();
+      document.getElementById('mpTitle').textContent=s.name;
+      document.getElementById('mapNote').textContent='';
+      go('mapPick');
+      const anyKey=Object.keys(data.stores).find(k=>data.stores[k].loc);
+      const start=s.loc||here||(anyKey?data.stores[anyKey].loc:null);
+      const c=start?[start.lat,start.lng]:[62.0,15.0],z=start?16:4;
+      if(!map){
+        map=L.map('map',{zoomControl:true}).setView(c,z);
+        map.attributionControl.setPrefix(false);
+        const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+        tiles.on('tileerror',()=>{document.getElementById('mapNote').textContent='Map images are not loading. Check your internet connection.';});
+        tiles.on('tileload',()=>{document.getElementById('mapNote').textContent='';});
+      }else{map.setView(c,z);}
+      setTimeout(()=>map.invalidateSize(),80);
+    }).catch(()=>flash('The map could not be loaded.'));
+  }
+  function mapToMe(){
+    if(!map)return;
+    if(here){map.setView([here.lat,here.lng],17);}
+    else{flash('Your position is not known yet');if(wantLoc())locate();}
+  }
+  function closeMapPicker(){if(mapShopKey&&data.stores[mapShopKey])openStore(mapShopKey);else go('stores');}
+  function useMapSpot(){
+    const s=data.stores[mapShopKey];if(!s||!map)return;
+    const c=map.getCenter();
+    s.loc={lat:c.lat,lng:c.lng,acc:0};save();
+    openStore(mapShopKey);flash('Location saved for '+s.name);
   }
 
   // ================= BACKUP & SETTINGS SHEET =================
@@ -991,6 +1124,7 @@
   function updateLocStatus(){
     const st=document.getElementById('locStatus'),tg=document.getElementById('locToggle');if(!st||!tg)return;
     const on=wantLoc();tg.textContent=on?'Turn off location':'Turn on location';
+    document.querySelectorAll('#radSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.r===atRadius()));
     const n=Object.keys(data.stores).filter(k=>data.stores[k].loc).length;
     let msg;
     if(!on)msg='Off. The app does not ask where you are.';

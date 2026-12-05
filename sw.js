@@ -3,13 +3,15 @@
 // Later visits: files are served from the device instantly, and refreshed
 // in the background when there is a connection (so updates arrive on the
 // next launch after that).
-const CACHE = 'aisle-v1';
+const CACHE = 'aisle-v2';
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./fonts/inter.woff2",
   "./fonts/fraunces.woff2",
+  "./vendor/leaflet.js",
+  "./vendor/leaflet.css",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
