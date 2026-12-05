@@ -46,6 +46,23 @@ The app asks where you are when it opens. Nothing is sent anywhere: distances ar
 - A web app only gets your position while it is open, so it cannot pop up by itself when you arrive.
 - Turn it off under **Settings** (the gear on the start screen).
 
+## Shop map (aisles)
+
+A shop's map is a list of its aisles in the order you walk past them. It is made by you, once per shop: open the shop, tap the gear, then **Aisles**.
+
+- **Make it.** Add aisles as you walk through, or tap **Start with a typical supermarket** and move them into the right order with the arrows.
+- **What you get.** The shop's list is grouped by aisle in walking order, and a bar at the top shows the next aisle and how many items are there.
+- **Where items go.** For the typical-supermarket aisles the app makes a first guess (English and Swedish words). Anything else shows under "Not placed yet" with an **Aisle?** button. Each placement is remembered for that shop.
+- **If the shop rearranges.** Move the aisles on the map. Items follow.
+- **Without a map** the list still learns: it remembers the order you tick things off and sorts the list that way. **Reorder** sets it by hand.
+
+The phone cannot tell which aisle you are standing in, since GPS is not accurate enough indoors. "Next aisle" follows what you have ticked off.
+
+## Shop settings, undo
+
+- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its location, delete.
+- Ticking off, deleting an item and starting a new trip show **Undo** for a few seconds.
+
 ## Sharing a list
 
 There is no server, so lists do not sync live. Instead:
