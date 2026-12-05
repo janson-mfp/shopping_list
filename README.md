@@ -1,2 +1,63 @@
-# shopping_list
-Shoppinglist
+# Aisle
+
+A shopping list organised two ways: **by store** (you are in the shop, show me what to buy here) and **by project** (show me what one job still needs, grouped by shop).
+
+It is a web app that installs to the phone's Home Screen and works with no internet. There is no account and no server. Your lists are saved on the phone.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole app: layout, styles and logic |
+| `sw.js` | Service worker. Saves the app on the phone so it opens offline |
+| `manifest.webmanifest` | Name, colours and icons used when installing |
+| `icons/` | Home Screen icons |
+| `fonts/` | Inter and Fraunces, stored locally so nothing loads from the internet (SIL Open Font License, licence files included) |
+
+## Put it online with GitHub Pages
+
+The app needs to be opened once from an `https://` address so the phone can install it. GitHub Pages does that for free.
+
+1. Create a repository (for example `aisle`) and put these files in its root.
+2. In the repository: **Settings → Pages → Build and deployment → Deploy from a branch**, choose `main` and `/ (root)`, then **Save**.
+3. After a minute the app is at `https://YOUR-USERNAME.github.io/aisle/`.
+
+Only the app's code is in the repository. Your shopping lists never leave your phone.
+
+## Install on the phone
+
+**iPhone:** open the address in Safari → Share → **Add to Home Screen**.
+**Android:** open the address in Chrome → menu → **Install app** / **Add to Home screen**.
+
+Open it once while online. After that it works without internet, including from a cold start.
+
+## Location
+
+The app asks where you are when it opens. Nothing is sent anywhere: distances are worked out on the phone, and it works without internet.
+
+- **Save each shop once.** While you are in a shop, open it and tap **Save location**.
+- **Start screen.** Shows the shop you are at, or the nearest one, and opens its list with one tap.
+- **Project route.** A project lists its shops in the shortest order to visit them from where you are. Distances are straight lines, not roads.
+- A web app only gets your position while it is open, so it cannot pop up by itself when you arrive.
+- Turn it off under **Backup & settings** on the start screen.
+
+## Sharing a list
+
+There is no server, so lists do not sync live. Instead:
+
+1. In a shop or project, tap **Send this list** / **Send this project** and send the text in any message app.
+2. The other person copies the message and taps **Paste a list from a message** in their Aisle.
+
+Shops and the project named in the message are created if they are missing. Pasting an updated list again only adds what is new.
+
+## Good to know
+
+- **Always open it from the Home Screen icon.** The icon has its own saved data, separate from Safari.
+- **Back up now and then.** Start screen → Export backup. Removing the icon from the Home Screen removes the saved lists, and a backup file is the only way to get them back or move them to another phone.
+- **Updating the app.** Change the files in the repository. Phones pick up the new version in the background the next time the app is opened online, and show it the launch after that. Saved lists are not affected.
+
+## Checking that offline works
+
+1. Open the app from the Home Screen once with internet.
+2. Turn on Airplane Mode.
+3. Close the app fully and open it again. It should open normally with all lists.

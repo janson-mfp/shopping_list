@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aisle">
+<meta name="theme-color" content="#F7F5F0">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Aisle — Shopping by store & project</title>
+<style>
+  @font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/inter.woff2') format('woff2');}
+  @font-face{font-family:'Fraunces';font-style:normal;font-weight:100 900;font-display:swap;src:url('fonts/fraunces.woff2') format('woff2');}
+  :root{--paper:#F7F5F0;--ink:#1C1A17;--muted:#8A857C;--line:#E4E0D7;--spruce:#2F5D50;--spruce-soft:#E7EFEB;--amber:#C8763A;--amber-soft:#F5E9DD;--danger:#B23A32;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{background:var(--paper);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
+  .app{flex:1;display:flex;flex-direction:column;max-width:520px;width:100%;margin:0 auto;position:relative;overflow:hidden;}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .screen.active{display:flex;}
+  .screen::-webkit-scrollbar{display:none;}
+  header.bar{padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:5;}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  h1{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-weight:600;font-size:24px;line-height:1.05;margin-top:3px;}
+  .hleft{display:flex;flex-direction:column;}
+  .back{font-family:'Inter',-apple-system,sans-serif;font-size:15px;color:var(--spruce);font-weight:600;background:none;border:none;cursor:pointer;padding:0;text-align:left;}
+  .addbtn{width:38px;height:38px;border-radius:50%;border:none;background:var(--spruce);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(47,93,80,.3);flex:0 0 38px;}
+  .addbtn:active{transform:scale(.92);}
+  .addbtn.amber{background:var(--amber);box-shadow:0 3px 8px rgba(200,118,58,.3);}
+
+  .entry{flex:1;display:flex;flex-direction:column;padding:30px 22px 22px;min-height:100%;}
+  .entry .kicker{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:30px;font-weight:600;line-height:1.1;margin-bottom:4px;}
+  .entry .sub{font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5;}
+  .door{flex:1;min-height:150px;border-radius:22px;padding:24px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;transition:transform .12s;margin-bottom:16px;}
+  .door:active{transform:scale(.98);}
+  .door.stores{background:var(--spruce);color:#EAF2EE;}
+  .door.projects{background:var(--amber);color:#FBEDE1;}
+  .door .di{position:absolute;top:20px;right:22px;font-size:28px;opacity:.55;}
+  .door h2{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:24px;font-weight:600;margin-bottom:6px;}
+  .door p{font-size:13.5px;line-height:1.45;opacity:.9;}
+  .door .cnt{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-bottom:auto;}
+
+  .row{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--paper);transition:background .12s;}
+  .row:active{background:#EEEBE3;}
+  .row .name{font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;}
+  .row .rsub{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .row .meta{display:flex;align-items:center;gap:10px;}
+  .pill{background:var(--spruce-soft);color:var(--spruce);font-weight:600;font-size:12px;padding:3px 9px;border-radius:11px;}
+  .chev{color:var(--muted);font-size:18px;}
+  .hint{padding:18px 20px 8px;font-size:12.5px;color:var(--muted);line-height:1.5;font-style:italic;}
+  .prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;width:130px;}
+  .prog i{display:block;height:100%;border-radius:3px;transition:width .3s;}
+
+  .addrow{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;background:#FBFAF7;}
+  .addrow input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:16px;font-family:'Inter',-apple-system,sans-serif;background:#fff;outline:none;}
+  .addrow input:focus{border-color:var(--spruce);}
+  .addrow button{flex:0 0 auto;border:none;background:var(--spruce);color:#fff;font-weight:600;font-size:14px;padding:0 14px;border-radius:11px;cursor:pointer;}
+
+  .items{flex:1;}
+  .grouphdr{padding:16px 20px 6px;display:flex;align-items:center;justify-content:space-between;}
+  .grouphdr .gname{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:16px;font-weight:600;}
+  .grouphdr .gcount{font-size:12px;color:var(--muted);font-weight:600;}
+  .item{display:flex;align-items:flex-start;gap:13px;padding:15px 20px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;}
+  .box{width:24px;height:24px;border-radius:7px;border:2px solid #C7C1B5;flex:0 0 24px;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .14s;}
+  .item.done .box{background:var(--spruce);border-color:var(--spruce);}
+  .item.done .box::after{content:"\2713";color:#fff;font-size:14px;font-weight:700;}
+  .bodyc{flex:1;min-width:0;}
+  .line1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .label{font-size:16.5px;transition:all .14s;}
+  .item.done .label{color:var(--muted);text-decoration:line-through;}
+  .qty{font-size:13px;font-weight:600;color:var(--spruce);background:var(--spruce-soft);padding:2px 8px;border-radius:9px;flex:0 0 auto;}
+  .item.done .qty{color:var(--muted);background:#EEEBE3;}
+  .note{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.35;}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:9px;flex:0 0 auto;}
+  .tag .tdot{width:7px;height:7px;border-radius:50%;}
+  .divider{padding:12px 20px 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#B7B1A5;font-weight:600;}
+
+  .celebrate{padding:40px 20px;text-align:center;}
+  .celebrate .big{font-size:40px;margin-bottom:10px;}
+  .celebrate .ct{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:20px;font-weight:600;}
+  .celebrate .cs{font-size:13.5px;color:var(--muted);margin-top:6px;}
+
+  .freq{padding:18px 20px 22px;border-top:1px solid var(--line);margin-top:6px;}
+  .freq h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:12px;}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;}
+  .chip{background:var(--amber-soft);color:var(--amber);border:1px solid #EBD8C4;font-weight:600;font-size:14px;padding:8px 14px;border-radius:20px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:transform .1s;}
+  .chip:active{transform:scale(.94);}
+  .chip .plus{font-size:15px;line-height:1;}
+  .empty{padding:22px 20px;font-size:13px;color:var(--muted);font-style:italic;}
+  .footbar{padding:14px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;}
+  .reset,.delbtn{width:100%;padding:14px;border-radius:13px;font-family:'Inter',-apple-system,sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+  .reset{border:1px solid var(--line);background:#fff;color:var(--ink);}
+  .reset:active{background:#F0EDE6;}
+  .delbtn{border:1px solid #E8CFCC;background:#fff;color:var(--danger);}
+  .delbtn:active{background:#FBF0EF;}
+
+  .sheet-bg{position:fixed;inset:0;background:rgba(20,18,14,.4);display:none;align-items:flex-end;z-index:30;}
+  .sheet-bg.open{display:flex;}
+  .sheet{width:100%;max-width:520px;margin:0 auto;background:var(--paper);border-top-left-radius:26px;border-top-right-radius:26px;padding:20px 22px calc(26px + env(safe-area-inset-bottom));}
+  .sheet h2{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:20px;font-weight:600;margin-bottom:16px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
+  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 13px;font-size:16px;font-family:'Inter',-apple-system,sans-serif;background:#fff;outline:none;}
+  .field input:focus,.field select:focus{border-color:var(--spruce);}
+  .qtyrow{display:flex;align-items:center;gap:12px;}
+  .qtyrow button{width:44px;height:44px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer;color:var(--ink);}
+  .qtyrow span{font-size:18px;font-weight:600;min-width:30px;text-align:center;}
+  .sheet .save{width:100%;padding:15px;border:none;border-radius:13px;background:var(--spruce);color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:6px;}
+  .sheet .link-del{width:100%;padding:12px;border:none;background:none;color:var(--danger);font-weight:600;font-size:14px;cursor:pointer;margin-top:4px;font-family:'Inter',-apple-system,sans-serif;}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;}
+  .sw{width:38px;height:38px;border-radius:50%;cursor:pointer;border:3px solid transparent;}
+  .sw.on{border-color:var(--ink);}
+  #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(30px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);font-size:13.5px;font-weight:500;padding:11px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:80%;text-align:center;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .sheet{max-height:88vh;overflow-y:auto;}
+  .pastebtn{background:#fff!important;color:var(--spruce)!important;border:1px solid var(--line)!important;}
+  .pastebig{width:100%;padding:14px;border-radius:14px;border:1.5px dashed var(--spruce);background:var(--spruce-soft);color:var(--spruce);font-weight:600;font-size:14.5px;cursor:pointer;margin-bottom:10px;font-family:inherit;}
+  .pastebox{width:100%;min-height:130px;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:16px;font-family:inherit;background:#fff;outline:none;resize:vertical;}
+  .pastebox:focus{border-color:var(--spruce);}
+  .pvw{font-size:13px;color:var(--muted);margin:-4px 0 12px;line-height:1.5;}
+  .clipbtn{border:none;background:none;color:var(--spruce);font-weight:600;font-size:13.5px;padding:8px 0 0;cursor:pointer;font-family:inherit;}
+  .pasterow{padding:12px 20px;border-bottom:1px solid var(--line);}
+  .pasterow .pr1{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+  .pasterow .pr1 input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:16px;font-family:inherit;background:#fff;outline:none;}
+  .pasterow .prq{font-size:13px;font-weight:600;color:var(--spruce);background:var(--spruce-soft);padding:4px 9px;border-radius:9px;}
+  .pasterow .prx{border:none;background:none;color:var(--muted);font-size:22px;cursor:pointer;padding:0 4px;}
+  .pasterow .pr2,.applyall .ar{display:flex;gap:8px;}
+  .pasterow select,.applyall select{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 8px;font-size:16px;font-family:inherit;background:#fff;}
+  .pasterow select.need{border-color:var(--danger);background:#FBF0EF;}
+  .applyall{padding:12px 20px;background:#FBFAF7;border-bottom:1px solid var(--line);}
+  .applyall .al{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px;}
+  .guess{font-size:11.5px;color:var(--muted);margin-top:6px;}
+  .savedtag{padding:10px 20px calc(10px + env(safe-area-inset-bottom));font-size:11px;color:#B7B1A5;text-align:center;}
+  .entrytools{display:flex;gap:10px;margin-top:6px;}
+  .tool{flex:1;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);color:var(--ink);font-family:'Inter',-apple-system,sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+  .tool:active{background:rgba(255,255,255,.28);}
+  .updown{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;}
+  .updown button{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--spruce);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .updown button:disabled{opacity:.25;}
+  .updown button:active:not(:disabled){background:var(--spruce-soft);}
+  .modebtn{font-family:'Inter',-apple-system,sans-serif;font-size:13px;font-weight:600;color:var(--spruce);background:var(--spruce-soft);border:none;border-radius:14px;padding:7px 14px;cursor:pointer;flex:0 0 auto;}
+  .modebtn.on{background:var(--spruce);color:#fff;}
+  .histbtn{width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);background:#fff;font-family:'Inter',-apple-system,sans-serif;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;}
+  .histbtn:active{background:#F0EDE6;}
+  .histrow{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid var(--line);}
+  .histrow .hn{font-size:15px;}
+  .histrow .hmeta{font-size:12px;color:var(--muted);}
+  .clearhist{margin:14px 20px;padding:11px;border-radius:11px;border:1px solid #E8CFCC;background:#fff;color:var(--danger);font-weight:600;font-size:13px;cursor:pointer;width:calc(100% - 40px);font-family:'Inter',-apple-system,sans-serif;}
+  .herebar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;margin-bottom:14px;}
+  .herebar.at{border-color:var(--spruce);background:var(--spruce-soft);}
+  .herebar .hb-t{flex:1;min-width:0;}
+  .herebar .hb-s{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px;}
+  .morebtn{width:100%;border:none;background:none;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;padding:12px 12px calc(12px + env(safe-area-inset-bottom));cursor:pointer;text-align:center;}
+  .tool{border:1px solid var(--line);background:#fff;}
+  .tool:active{background:#F0EDE6;}
+  .route{margin:12px 20px 0;padding:12px 14px;border-radius:12px;background:var(--spruce-soft);color:var(--spruce);font-size:13.5px;font-weight:600;line-height:1.45;}
+  .route small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px;}
+  .stop{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--spruce);color:#fff;font-family:'Inter',-apple-system,sans-serif;font-size:12px;font-weight:600;margin-right:8px;vertical-align:2px;}
+  .locrow{display:flex;gap:10px;}
+  .locrow .reset{flex:1;}
+  .locrow .lc{flex:0 0 auto;width:auto;padding:14px 16px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="screen active" id="entry">
+    <div class="entry">
+      <div class="kicker">What are you<br>up to?</div>
+      <div class="sub">Pick how you want to shop right now.</div>
+      <button class="herebar" id="hereBar" style="display:none" onclick="openNearest()"></button>
+      <div class="door stores" onclick="go('stores')">
+        <div class="di">&#127978;</div><div class="cnt" id="storeCount">shops</div>
+        <h2>By store</h2><p>You're at a shop. See exactly what you need there.</p>
+      </div>
+      <div class="door projects" onclick="go('projects')">
+        <div class="di">&#127919;</div><div class="cnt" id="projCount">projects</div>
+        <h2>By project</h2><p>Focused on one job. See what's left, and where to buy it.</p>
+      </div>
+      <button class="pastebig" onclick="openPaste('entry')">&#128203; Paste a list from a message</button>
+      <button class="morebtn" id="moreBtn" onclick="openMore()">Backup &amp; settings</button>
+    </div>
+  </div>
+
+  <div class="screen" id="stores">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="go('entry')">&#8249; Back</button><div class="eyebrow" style="margin-top:4px">By store</div><h1>Shops</h1></div>
+      <div style="display:flex;gap:8px;align-items:center"><button class="modebtn" id="reorderStoresBtn" onclick="toggleReorderStores()">Reorder</button><button class="addbtn" onclick="openAddStore()">+</button></div>
+    </header>
+    <div id="storeList"></div>
+    <div id="storesEmpty"></div>
+    <div style="padding:16px 20px"><button class="histbtn" onclick="openHistory()">Recently bought &#8250;</button></div>
+    <div class="hint">Walk in, tap the name, and its list is ready. Tap + to add a new shop.</div>
+  </div>
+
+  <div class="screen" id="history">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="go('stores')">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">History</div><h1>Recently bought</h1></div>
+    </header>
+    <div id="histList"></div>
+    <div id="histEmpty"></div>
+  </div>
+
+  <div class="screen" id="projects">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="go('entry')">&#8249; Back</button><div class="eyebrow" style="margin-top:4px">By project</div><h1>Projects</h1></div>
+      <button class="addbtn amber" onclick="openAddProj()">+</button>
+    </header>
+    <div id="projList"></div>
+    <div id="projsEmpty"></div>
+    <div class="hint">See everything a job still needs, grouped by shop. Tap + to start a new project.</div>
+  </div>
+
+  <div class="screen" id="storeDetail">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="go('stores')">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">At the shop</div><h1 id="sdTitle">Willys</h1></div>
+      <button class="modebtn" id="reorderItemsBtn" onclick="toggleReorderItems()">Reorder</button>
+    </header>
+    <div class="addrow"><input id="newItem" placeholder="Add an item&#8230;" onkeydown="if(event.key==='Enter')addItem()"><button onclick="addItem()">Add</button><button class="pastebtn" onclick="openQuickPaste()">Paste</button></div>
+    <div class="items" id="sdItems"></div>
+    <div class="freq" id="freqWrap"><h3>Frequently bought here</h3><div class="chips" id="freqChips"></div></div>
+    <div class="footbar">
+      <button class="reset" onclick="sendShop()">Send this list</button>
+      <div class="locrow"><button class="reset" id="locBtn" onclick="saveShopLoc()">&#128205; Save location</button><button class="reset lc" id="locClear" onclick="clearShopLoc()" style="display:none">Clear</button></div>
+      <button class="reset" onclick="resetStore()">Start a new trip &#8212; uncheck all</button>
+      <button class="delbtn" onclick="deleteStore()">Delete this shop</button>
+    </div>
+  </div>
+
+  <div class="screen" id="projDetail">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="go('projects')">&#8249; Projects</button><div class="eyebrow" style="margin-top:4px">Project</div><h1 id="pdTitle">Bathroom reno</h1></div>
+      <button class="addbtn amber" onclick="openEditProj()" aria-label="Project settings" style="font-size:17px">&#9881;</button>
+    </header>
+    <div class="addrow"><input id="pNewItem" placeholder="Add to this project&#8230;" onkeydown="if(event.key==='Enter')openAddToProj()"><button onclick="openAddToProj()">Add</button><button class="pastebtn" onclick="openPaste('projDetail')">Paste</button></div>
+    <div class="items" id="pdItems"></div>
+    <div class="footbar"><button class="reset" onclick="sendProj()">Send this project</button><button class="delbtn" onclick="deleteProj()">Delete this project</button></div>
+  </div>
+
+  <div class="sheet-bg" id="sheetBg">
+    <div class="sheet">
+      <h2>Edit item</h2>
+      <div class="field"><label>Item</label><input id="eName"></div>
+      <div class="field"><label>Amount</label><div class="qtyrow"><button onclick="bump(-1)">&#8722;</button><span id="eQty">1</span><button onclick="bump(1)">+</button></div></div>
+      <div class="field"><label>Note</label><input id="eNote" placeholder="e.g. the oat one, M6 not M8"></div>
+      <div class="field"><label>Project</label><select id="eProj"><option value="">None</option></select></div>
+      <div class="field"><label>Shop</label><select id="eShop"></select></div>
+      <button class="save" onclick="saveItem()">Save</button>
+      <button class="link-del" onclick="deleteItem()">Delete item</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="addStoreBg">
+    <div class="sheet"><h2>New shop</h2>
+      <div class="field"><label>Shop name</label><input id="nsName" placeholder="e.g. ICA Maxi" onkeydown="if(event.key==='Enter')confirmAddStore()"></div>
+      <button class="save" onclick="confirmAddStore()">Add shop</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="addProjBg">
+    <div class="sheet"><h2>New project</h2>
+      <div class="field"><label>Project name</label><input id="npName" placeholder="e.g. Camping trip" onkeydown="if(event.key==='Enter')confirmAddProj()"></div>
+      <div class="field"><label>Colour</label><div class="swatches" id="swatches"></div></div>
+      <button class="save" onclick="confirmAddProj()">Add project</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="editProjBg">
+    <div class="sheet"><h2>Project settings</h2>
+      <div class="field"><label>Project name</label><input id="epName" onkeydown="if(event.key==='Enter')confirmEditProj()"></div>
+      <div class="field"><label>Colour</label><div class="swatches" id="epSwatches"></div></div>
+      <button class="save" onclick="confirmEditProj()">Save changes</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="chooseShopBg">
+    <div class="sheet"><h2>Which shop?</h2>
+      <div class="field"><label>Add &#8220;<span id="csItem"></span>&#8221; at</label>
+        <select id="csSelect"></select></div>
+      <div class="field"><label>&#8230; or type a new shop</label><input id="csNew" placeholder="e.g. ICA Maxi" onkeydown="if(event.key==='Enter')confirmAddToProj()"></div>
+      <button class="save" onclick="confirmAddToProj()">Add item</button>
+    </div>
+  </div>
+  <div class="sheet-bg" id="quickPasteBg">
+    <div class="sheet"><h2>Paste into <span id="qpShop"></span></h2>
+      <div class="field"><label>Your list</label>
+        <textarea class="pastebox" id="qpText" placeholder="One per line, or separated by commas&#10;2 milk&#10;bread&#10;eggs x12" oninput="updateQuickPreview()"></textarea>
+        <button class="clipbtn" onclick="pasteClipboard('qpText',updateQuickPreview)">&#128203; Paste from clipboard</button></div>
+      <div class="pvw" id="qpPreview"></div>
+      <div class="field"><label>Project (optional)</label><select id="qpProj"></select></div>
+      <button class="save" onclick="confirmQuickPaste()">Add items</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="pasteBg">
+    <div class="sheet"><h2>Paste a list</h2>
+      <div class="field"><label>Your list</label>
+        <textarea class="pastebox" id="pText" placeholder="Paste the message here&#10;milk&#10;2 bread&#10;screws x20" oninput="updatePastePreview()"></textarea>
+        <button class="clipbtn" onclick="pasteClipboard('pText',updatePastePreview)">&#128203; Paste from clipboard</button></div>
+      <div class="pvw" id="pPreview"></div>
+      <button class="save" onclick="toPasteReview()">Next &#8212; choose shops</button>
+    </div>
+  </div>
+
+  <div class="screen" id="pasteReview">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="cancelPaste()">&#8249; Cancel</button><div class="eyebrow" style="margin-top:4px">Pasted list</div><h1>Where to buy</h1></div>
+    </header>
+    <div class="applyall"><div class="al">Set all at once</div>
+      <div class="ar"><select id="allShop" onchange="applyAllShop(this)"></select><select id="allProj" onchange="applyAllProj(this)"></select></div></div>
+    <div id="prList"></div>
+    <div class="footbar"><button id="prAddBtn" onclick="commitPaste()" style="width:100%;padding:15px;border:none;border-radius:13px;background:var(--spruce);color:#fff;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit">Add items</button></div>
+  </div>
+  <div class="sheet-bg" id="moreBg">
+    <div class="sheet"><h2>Backup &amp; settings</h2>
+      <div class="field"><label>Backup</label>
+        <div class="pvw" id="savedNote" style="margin:0 0 10px">Everything you add is saved on this device.</div>
+        <div class="entrytools">
+          <button class="tool" onclick="exportData()">Export backup</button>
+          <button class="tool" onclick="document.getElementById('importFile').click()">Import backup</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(event)">
+        </div></div>
+      <div class="field"><label>Location</label>
+        <div class="pvw" id="locStatus" style="margin:0 0 10px"></div>
+        <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="sendBg">
+    <div class="sheet"><h2>Send this list</h2>
+      <div class="field"><label>Copy this into a message</label>
+        <textarea class="pastebox" id="sendText" readonly></textarea></div>
+      <div class="pvw">The other person copies it and uses &#8220;Paste a list from a message&#8221; in their Aisle.</div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<script>
+  const STORAGE_KEY='aisle_data_v1';
+  const projColors=["#C8763A","#3F6FA3","#8A5FB0","#4A8C6F","#B23A6E","#B8902A"];
+
+  const seed={
+    projects:[
+      {name:"Weekly groceries",color:"#4A8C6F"},
+      {name:"Bathroom reno",color:"#3F6FA3"},
+      {name:"Party Saturday",color:"#B23A6E"}
+    ],
+    stores:{
+      willys:{name:"Willys",items:[
+        {n:"Milk",q:2,note:"the oat one",proj:"Weekly groceries",d:false},
+        {n:"Bread",q:1,note:"",proj:"Weekly groceries",d:false},
+        {n:"Eggs",q:1,note:"free-range, 12-pack",proj:"Weekly groceries",d:false},
+        {n:"Chips & dip",q:3,note:"",proj:"Party Saturday",d:false},
+        {n:"Butter",q:1,note:"",proj:"Weekly groceries",d:true}
+      ],freq:["Bananas","Yogurt","Pasta","Cheese"]},
+      clas:{name:"Clas Ohlson",items:[
+        {n:"AA batteries",q:4,note:"",proj:"",d:false},
+        {n:"Silicone sealant",q:1,note:"white, mould-proof",proj:"Bathroom reno",d:false},
+        {n:"Screws",q:20,note:"M6 not M8",proj:"Bathroom reno",d:false}
+      ],freq:["Tape","Light bulbs","Batteries"]}
+    }
+  };
+
+  let data, storageOK=true;
+  function load(){
+    try{const raw=localStorage.getItem(STORAGE_KEY);
+      data=raw?JSON.parse(raw):JSON.parse(JSON.stringify(seed));
+      for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
+    }catch(e){storageOK=false;data=JSON.parse(JSON.stringify(seed));}
+  }
+  function save(){
+    if(!storageOK)return;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+    catch(e){storageOK=false;const n=document.getElementById('savedNote');if(n)n.textContent='Saving is unavailable in this browser mode (private browsing?).';}
+  }
+
+  // --- backup: export / import ---
+  function exportData(){
+    try{
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      const d=new Date().toISOString().slice(0,10);
+      a.href=url;a.download='aisle-backup-'+d+'.json';
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      data.lastBackup=Date.now();save();updateBackupNote();updateMoreBtn();
+      flash('Backup saved');
+    }catch(e){flash('Export failed');}
+  }
+  function importData(ev){
+    const file=ev.target.files&&ev.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const incoming=JSON.parse(reader.result);
+        if(!incoming||typeof incoming!=='object'||!incoming.stores||!incoming.projects){flash('Not a valid backup');return;}
+        if(!confirm('Replace your current lists with this backup? This cannot be undone.'))return;
+        data=incoming;
+        for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
+        save();document.getElementById('moreBg').classList.remove('open');go('entry');flash('Backup restored');
+      }catch(e){flash('Could not read that file');}
+    };
+    reader.readAsText(file);
+    ev.target.value='';
+  }
+
+  // gentle nudge: if it's been 21+ days since the last backup (or never), say so on the entry screen
+  function updateBackupNote(){
+    const n=document.getElementById('savedNote');if(!n||!storageOK)return;
+    const last=data.lastBackup||0;
+    const days=Math.floor((Date.now()-last)/(24*3600*1000));
+    if(!last){n.textContent='Everything is saved on this device. Tip: export a backup now and then.';}
+    else if(days>=21){n.textContent='It\u2019s been '+days+' days since your last backup \u2014 a fresh export keeps your lists safe.';}
+    else{n.textContent='Everything is saved on this device. Last backup: '+(days===0?'today':days+' day'+(days>1?'s':'')+' ago')+'.';}
+  }
+
+  // --- history: log an item when it's bought (checked off) ---
+  function logHistory(name,storeName){
+    data.history=data.history||[];
+    data.history.unshift({n:name,store:storeName,t:Date.now()});
+    if(data.history.length>200)data.history.length=200;
+  }
+
+  let currentStore=null,currentProj=null,editKey=null,editCtx='store',editQty=1,newProjColor=projColors[0];
+  const projColor=name=>{const p=data.projects.find(x=>x.name===name);return p?p.color:'#999';};
+  const openCount=items=>items.filter(i=>!i.d).length;
+  const pct=items=>items.length?Math.round(items.filter(i=>i.d).length/items.length*100):0;
+  const slug=s=>(s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'shop')+'_'+Math.random().toString(36).slice(2,6);
+
+  function renderStores(){
+    const el=document.getElementById('storeList');el.innerHTML='';
+    const keys=Object.keys(data.stores);
+    document.getElementById('storesEmpty').innerHTML=keys.length?'':'<div class="empty">No shops yet. Tap + to add your first.</div>';
+    keys.forEach((key,idx)=>{
+      const s=data.stores[key];const open=openCount(s.items);
+      const row=document.createElement('div');row.className='row';row.onclick=()=>openStore(key);
+      if(reorderStores){
+        row.onclick=null;row.style.cursor='default';
+        row.innerHTML='<div style="flex:1"><div class="name">'+esc(s.name)+'</div><div class="rsub">'+storeSub(s,open)+'</div></div>'+
+          '<div class="updown"><button '+(idx===0?'disabled':'')+' data-dir="-1">&#9650;</button><button '+(idx===keys.length-1?'disabled':'')+' data-dir="1">&#9660;</button></div>';
+        row.querySelectorAll('.updown button').forEach(b=>b.onclick=(e)=>{e.stopPropagation();moveStore(key,parseInt(b.dataset.dir));});
+      }else{
+        row.innerHTML='<div style="flex:1"><div class="name">'+esc(s.name)+'</div><div class="rsub">'+storeSub(s,open)+'</div></div>'+
+          '<div class="meta"><span class="pill">'+open+'</span><span class="chev">&#8250;</span></div>';
+      }
+      el.appendChild(row);
+    });
+  }
+  let reorderStores=false;
+  function toggleReorderStores(){reorderStores=!reorderStores;
+    document.getElementById('reorderStoresBtn').classList.toggle('on',reorderStores);
+    document.getElementById('reorderStoresBtn').textContent=reorderStores?'Done':'Reorder';
+    renderStores();}
+  function moveStore(key,dir){
+    const keys=Object.keys(data.stores);
+    const i=keys.indexOf(key);const j=i+dir;
+    if(j<0||j>=keys.length)return;
+    [keys[i],keys[j]]=[keys[j],keys[i]];
+    const re={};keys.forEach(k=>re[k]=data.stores[k]);data.stores=re;
+    save();renderStores();}
+
+  function openHistory(){renderHistory();go('history');}
+  function renderHistory(){
+    const el=document.getElementById('histList');el.innerHTML='';
+    const h=data.history||[];
+    document.getElementById('histEmpty').innerHTML=h.length?'':'<div class="empty">Nothing bought yet. Items you check off will show up here.</div>';
+    if(!h.length)return;
+    h.forEach(e=>{
+      const row=document.createElement('div');row.className='histrow';
+      row.innerHTML='<span class="hn">'+esc(e.n)+'</span><span class="hmeta">'+esc(e.store||'')+' &#183; '+timeAgo(e.t)+'</span>';
+      el.appendChild(row);
+    });
+    const clr=document.createElement('button');clr.className='clearhist';clr.textContent='Clear history';
+    clr.onclick=()=>{if(confirm('Clear your purchase history?')){data.history=[];save();renderHistory();}};
+    el.appendChild(clr);
+  }
+  function timeAgo(t){if(!t)return'';const s=Math.floor((Date.now()-t)/1000);
+    if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';
+    const hh=Math.floor(m/60);if(hh<24)return hh+'h ago';const d=Math.floor(hh/24);
+    if(d<7)return d+'d ago';return new Date(t).toLocaleDateString();}
+
+  function projItems(p){const out=[];for(const k in data.stores)data.stores[k].items.forEach(i=>{if(i.proj===p)out.push(i);});return out;}
+  function renderProjects(){
+    const el=document.getElementById('projList');el.innerHTML='';
+    document.getElementById('projsEmpty').innerHTML=data.projects.length?'':'<div class="empty">No projects yet. Tap + to add one.</div>';
+    data.projects.forEach(pr=>{
+      const its=projItems(pr.name);const open=its.filter(i=>!i.d).length;const done=its.length-open;
+      const row=document.createElement('div');row.className='row';row.onclick=()=>openProj(pr.name);
+      row.innerHTML='<div style="flex:1"><div class="name"><span class="dot" style="background:'+pr.color+'"></span>'+esc(pr.name)+'</div>'+
+        '<div class="rsub">'+open+' left &#183; '+done+' done'+projRouteNote(pr.name)+'</div>'+
+        '<div class="prog"><i style="width:'+pct(its)+'%;background:'+pr.color+'"></i></div></div>'+
+        '<div class="meta"><span class="pill" style="color:'+pr.color+';background:'+pr.color+'22">'+open+'</span><span class="chev">&#8250;</span></div>';
+      el.appendChild(row);
+    });
+  }
+
+  function openStore(key){currentStore=key;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
+  function renderStoreItems(){
+    const s=data.stores[currentStore];const el=document.getElementById('sdItems');el.innerHTML='';updateLocBtn();
+    const active=s.items.filter(i=>!i.d),done=s.items.filter(i=>i.d);
+    if(s.items.length&&active.length===0){
+      el.innerHTML='<div class="celebrate"><div class="big">&#127881;</div><div class="ct">All done at '+esc(s.name)+'</div><div class="cs">Everything on this list is in the cart.</div></div>';
+    }else{
+      active.forEach(it=>el.appendChild(itemRow(it,'store')));
+    }
+    if(done.length){const d=document.createElement('div');d.className='divider';d.textContent='In the cart';el.appendChild(d);done.forEach(it=>el.appendChild(itemRow(it,'store')));}
+    const chips=document.getElementById('freqChips');chips.innerHTML='';
+    const names=s.items.map(i=>i.n.toLowerCase());
+    const hist=s.hist||{};
+    const learned=Object.keys(hist).sort((a,b)=>hist[b]-hist[a]);
+    const pool=[...new Set([...learned,...(s.freq||[])])].filter(f=>!names.includes(f.toLowerCase())).slice(0,8);
+    document.getElementById('freqWrap').style.display=pool.length?'block':'none';
+    pool.forEach(f=>{
+      const c=document.createElement('div');c.className='chip';c.innerHTML='<span class="plus">+</span>'+esc(f);
+      c.onclick=(e)=>{e.stopPropagation();s.items.unshift({n:f,q:1,note:"",proj:"",d:false});s.hist=s.hist||{};s.hist[f]=(s.hist[f]||0)+1;save();renderStoreItems();};
+      chips.appendChild(c);
+    });
+  }
+  function openProj(p){currentProj=p;document.getElementById('pdTitle').textContent=p;renderProjItems();go('projDetail');}
+  function renderProjItems(){
+    const el=document.getElementById('pdItems');el.innerHTML='';let openTotal=0;
+    const groups=[];
+    for(const k in data.stores){
+      const m=data.stores[k].items.filter(i=>i.proj===currentProj);
+      if(!m.length)continue;
+      const open=m.filter(i=>!i.d).length;openTotal+=open;
+      groups.push({key:k,items:m,open:open});
+    }
+    if(!groups.length){el.innerHTML='<div class="empty">Nothing tagged to this project yet. Add items in a shop and set their project to &#8220;'+esc(currentProj)+'&#8221;.</div>';return;}
+    // order: route stops first (when the app knows where you are), then shops with no saved location, then finished shops
+    const route=wantLoc()?planRoute(groups.filter(g=>g.open).map(g=>g.key)):null;
+    const rank={},leg={};
+    if(route)route.order.forEach((k,i)=>{rank[k]=i;leg[k]=route.legs[i];});
+    const pos=g=>g.open?(g.key in rank?rank[g.key]:500):1000;
+    groups.sort((a,b)=>pos(a)-pos(b));
+    if(openTotal===0){el.insertAdjacentHTML('beforeend','<div class="celebrate"><div class="big">&#9989;</div><div class="ct">'+esc(currentProj)+' is done</div><div class="cs">Every item for this project is bought.</div></div>');}
+    else if(route){
+      const names=route.order.map(k=>esc(data.stores[k].name)).join(' → ');
+      const miss=route.missing.map(k=>esc(data.stores[k].name)).join(', ');
+      el.insertAdjacentHTML('beforeend','<div class="route">'+(route.order.length>1?'Shortest route from here: ':'Nearest stop: ')+names+'<small>About '+fmtDist(route.total)+' in a straight line'+(miss?' · no location saved for '+miss:'')+'</small></div>');
+    }else if(wantLoc()&&here){
+      el.insertAdjacentHTML('beforeend','<div class="route">No route yet<small>Open each shop while you are there and tap Save location.</small></div>');
+    }
+    groups.forEach(g=>{
+      const h=document.createElement('div');h.className='grouphdr';
+      h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?fmtDist(leg[g.key])+' · ':'')+g.open+' left</span>';
+      el.appendChild(h);
+      g.items.filter(i=>!i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
+      g.items.filter(i=>i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
+    });
+  }
+
+  function itemRow(it,context){
+    const row=document.createElement('div');row.className='item'+(it.d?' done':'');
+    const qtyHtml=it.q>1?'<span class="qty">&#215;'+it.q+'</span>':'';
+    const tagHtml=(context==='store'&&it.proj)?'<span class="tag" style="color:'+projColor(it.proj)+';background:'+projColor(it.proj)+'1e"><span class="tdot" style="background:'+projColor(it.proj)+'"></span>'+esc(it.proj)+'</span>':'';
+    const noteHtml=it.note?'<div class="note">'+esc(it.note)+'</div>':'';
+    row.innerHTML='<span class="box"></span><div class="bodyc"><div class="line1"><span class="label">'+esc(it.n)+'</span>'+qtyHtml+tagHtml+'</div>'+noteHtml+'</div>';
+    if(context==='store'&&!it.d&&reorderItems){
+      const arr=data.stores[currentStore].items.filter(x=>!x.d);
+      const pos=arr.indexOf(it);
+      const ud=document.createElement('div');ud.className='updown';
+      ud.innerHTML='<button '+(pos===0?'disabled':'')+' data-dir="-1">&#9650;</button><button '+(pos===arr.length-1?'disabled':'')+' data-dir="1">&#9660;</button>';
+      ud.querySelectorAll('button').forEach(b=>b.onclick=(e)=>{e.stopPropagation();moveItem(it,parseInt(b.dataset.dir));});
+      row.appendChild(ud);
+    }
+    row.querySelector('.box').onclick=(e)=>{e.stopPropagation();it.d=!it.d;
+      if(it.d)logHistory(it.n, context==='store'?data.stores[currentStore].name:findStoreName(it));
+      save();context==='store'?renderStoreItems():renderProjItems();};
+    row.querySelector('.bodyc').onclick=()=>openEdit(it,context);
+    return row;
+  }
+  function findStoreName(it){for(const k in data.stores){if(data.stores[k].items.includes(it))return data.stores[k].name;}return '';}
+  function findStoreKey(it){for(const k in data.stores){if(data.stores[k].items.includes(it))return k;}return null;}
+
+  // reorder mode for items within a shop
+  let reorderItems=false;
+  function toggleReorderItems(){reorderItems=!reorderItems;
+    const b=document.getElementById('reorderItemsBtn');
+    b.classList.toggle('on',reorderItems);b.textContent=reorderItems?'Done':'Reorder';
+    renderStoreItems();}
+  function moveItem(it,dir){
+    const all=data.stores[currentStore].items;
+    const act=all.filter(x=>!x.d);
+    const pos=act.indexOf(it);const target=act[pos+dir];
+    if(!target)return;
+    const i=all.indexOf(it),j=all.indexOf(target);
+    [all[i],all[j]]=[all[j],all[i]];
+    save();renderStoreItems();}
+
+
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  let toastT=null;
+  function flash(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+    clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600);}
+
+  function addItem(){const inp=document.getElementById('newItem');const v=inp.value.trim();if(!v)return;
+    const s=data.stores[currentStore];
+    if(s.items.some(i=>i.n.toLowerCase()===v.toLowerCase())){inp.value='';flash('Already on this list');return;}
+    s.items.unshift({n:v,q:1,note:"",proj:"",d:false});
+    s.hist=s.hist||{};s.hist[v]=(s.hist[v]||0)+1;
+    inp.value='';save();renderStoreItems();}
+  function resetStore(){const s=data.stores[currentStore];if(!s.items.some(i=>i.d)){flash('Nothing checked off yet');return;}
+    s.items.forEach(i=>i.d=false);save();renderStoreItems();flash('Fresh list ready');}
+  function deleteStore(){if(confirm('Delete '+data.stores[currentStore].name+' and its list?')){delete data.stores[currentStore];save();go('stores');}}
+  function deleteProj(){if(confirm('Delete project "'+currentProj+'"? Items stay in their shops, just untagged.')){
+    for(const k in data.stores)data.stores[k].items.forEach(i=>{if(i.proj===currentProj)i.proj='';});
+    data.projects=data.projects.filter(p=>p.name!==currentProj);save();go('projects');}}
+
+  function openEdit(it,context){editKey=it;editQty=it.q;editCtx=context;
+    document.getElementById('eName').value=it.n;document.getElementById('eQty').textContent=it.q;document.getElementById('eNote').value=it.note;
+    const sel=document.getElementById('eProj');sel.innerHTML='<option value="">None</option>'+data.projects.map(p=>'<option '+(it.proj===p.name?'selected':'')+'>'+esc(p.name)+'</option>').join('');
+    const home=findStoreKey(it);
+    const shopSel=document.getElementById('eShop');
+    shopSel.innerHTML=Object.keys(data.stores).map(k=>'<option value="'+k+'" '+(k===home?'selected':'')+'>'+esc(data.stores[k].name)+'</option>').join('');
+    document.getElementById('sheetBg').classList.add('open');}
+  function bump(n){editQty=Math.max(1,editQty+n);document.getElementById('eQty').textContent=editQty;}
+  function saveItem(){editKey.n=document.getElementById('eName').value.trim()||editKey.n;editKey.q=editQty;editKey.note=document.getElementById('eNote').value.trim();editKey.proj=document.getElementById('eProj').value;
+    const targetKey=document.getElementById('eShop').value;
+    const homeKey=findStoreKey(editKey);
+    if(targetKey&&homeKey&&targetKey!==homeKey){
+      const i=data.stores[homeKey].items.indexOf(editKey);
+      if(i>-1){data.stores[homeKey].items.splice(i,1);data.stores[targetKey].items.unshift(editKey);flash('Moved to '+data.stores[targetKey].name);}
+    }
+    document.getElementById('sheetBg').classList.remove('open');save();editCtx==='store'?renderStoreItems():renderProjItems();}
+  function deleteItem(){if(!confirm('Delete "'+editKey.n+'"?'))return;
+    for(const k in data.stores){const i=data.stores[k].items.indexOf(editKey);if(i>-1){data.stores[k].items.splice(i,1);break;}}
+    document.getElementById('sheetBg').classList.remove('open');save();editCtx==='store'?renderStoreItems():renderProjItems();}
+
+  function openAddStore(){document.getElementById('nsName').value='';document.getElementById('addStoreBg').classList.add('open');setTimeout(()=>document.getElementById('nsName').focus(),50);}
+  function confirmAddStore(){const v=document.getElementById('nsName').value.trim();if(!v)return;data.stores[slug(v)]={name:v,items:[],freq:[],hist:{}};document.getElementById('addStoreBg').classList.remove('open');save();renderStores();flash(v+' added');}
+
+  function openAddProj(){document.getElementById('npName').value='';newProjColor=projColors[0];
+    const sw=document.getElementById('swatches');sw.innerHTML='';
+    projColors.forEach((c,idx)=>{const d=document.createElement('div');d.className='sw'+(idx===0?' on':'');d.style.background=c;
+      d.onclick=()=>{newProjColor=c;[...sw.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');};sw.appendChild(d);});
+    document.getElementById('addProjBg').classList.add('open');setTimeout(()=>document.getElementById('npName').focus(),50);}
+  function confirmAddProj(){const v=document.getElementById('npName').value.trim();if(!v)return;if(data.projects.some(p=>p.name===v)){alert('A project with that name already exists.');return;}
+    data.projects.push({name:v,color:newProjColor});document.getElementById('addProjBg').classList.remove('open');save();renderProjects();flash(v+' added');}
+
+  // edit an existing project: rename + recolour
+  let editProjColor=projColors[0];
+  function openEditProj(){
+    const pr=data.projects.find(p=>p.name===currentProj);if(!pr)return;
+    document.getElementById('epName').value=pr.name;editProjColor=pr.color;
+    const sw=document.getElementById('epSwatches');sw.innerHTML='';
+    projColors.forEach(c=>{const d=document.createElement('div');d.className='sw'+(c===pr.color?' on':'');d.style.background=c;
+      d.onclick=()=>{editProjColor=c;[...sw.children].forEach(x=>x.classList.remove('on'));d.classList.add('on');};sw.appendChild(d);});
+    document.getElementById('editProjBg').classList.add('open');setTimeout(()=>document.getElementById('epName').focus(),50);}
+  function confirmEditProj(){
+    const pr=data.projects.find(p=>p.name===currentProj);if(!pr)return;
+    const v=document.getElementById('epName').value.trim();if(!v)return;
+    if(v!==pr.name&&data.projects.some(p=>p.name===v)){alert('A project with that name already exists.');return;}
+    const old=pr.name;pr.name=v;pr.color=editProjColor;
+    if(v!==old){for(const k in data.stores)data.stores[k].items.forEach(i=>{if(i.proj===old)i.proj=v;});currentProj=v;document.getElementById('pdTitle').textContent=v;}
+    document.getElementById('editProjBg').classList.remove('open');save();renderProjItems();flash('Project updated');}
+
+  // add an item from within a project view — pick or create a shop
+  function openAddToProj(){
+    const inp=document.getElementById('pNewItem');const v=inp.value.trim();if(!v)return;
+    document.getElementById('csItem').textContent=v;
+    const sel=document.getElementById('csSelect');
+    const keys=Object.keys(data.stores);
+    sel.innerHTML=keys.length?keys.map(k=>'<option value="'+k+'">'+esc(data.stores[k].name)+'</option>').join(''):'<option value="">(no shops yet — type one below)</option>';
+    document.getElementById('csNew').value='';
+    document.getElementById('chooseShopBg').classList.add('open');}
+  function confirmAddToProj(){
+    const item=document.getElementById('pNewItem').value.trim();if(!item)return;
+    const typed=document.getElementById('csNew').value.trim();
+    let key;
+    if(typed){key=slug(typed);data.stores[key]={name:typed,items:[],freq:[],hist:{}};}
+    else{key=document.getElementById('csSelect').value;}
+    if(!key){flash('Pick or type a shop');return;}
+    const s=data.stores[key];
+    if(s.items.some(i=>i.n.toLowerCase()===item.toLowerCase()&&i.proj===currentProj)){flash('Already in this project here');}
+    else{s.items.unshift({n:item,q:1,note:"",proj:currentProj,d:false});s.hist=s.hist||{};s.hist[item]=(s.hist[item]||0)+1;}
+    document.getElementById('pNewItem').value='';
+    document.getElementById('chooseShopBg').classList.remove('open');
+    save();renderProjItems();flash('Added at '+s.name);}
+
+  // ================= PASTE A LIST =================
+  function cap(t){return t.charAt(0).toUpperCase()+t.slice(1);}
+  function parseList(text){
+    let lines=String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    if(lines.length===1&&/[,;]/.test(lines[0]))lines=lines[0].split(/,|;|\s+(?:and|och|&)\s+/i);
+    const out=[],idx={};let shopName='',projName='',m;
+    out.trusted=false;
+    lines.forEach(raw=>{
+      let t=raw.trim();
+      if(/^(?:\u{1F6D2}\s*)?aisle list$/iu.test(t)){out.trusted=true;return;}      // first line of a list sent from Aisle
+      if((m=t.match(/^(?:project|projekt)\s*:\s*(.+)$/i))){projName=m[1].trim();return;}
+      if(/:$/.test(t)){shopName=t.replace(/:+$/,'').trim();return;}               // header like "Willys:" or "Shopping list:"
+      for(let k=0;k<2;k++)t=t.replace(/^(?:\[\s?[xX✓]?\s?\]|[-–—*•·▪◦>+]+|\d+[.)](?=\s)|[☐☑✅✔✓️]+)\s*/u,'').trim();
+      if(!t)return;
+      let q=1,note='',pnote='';
+      if((m=t.match(/^(.+?)\s*\(([^()]+)\)$/))&&!/^\d+$/.test(m[2].trim())){pnote=m[2].trim();t=m[1].trim();}   // "Milk (the oat one)"
+      if((m=t.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|hg|l|dl|cl|ml|lb|lbs|oz|pack|packs|paket|förp|st|pcs)\.?\s+(.+)$/i))){
+        if(/^(st|pcs)$/i.test(m[2])){q=Math.round(parseFloat(m[1].replace(',','.')))||1;}
+        else{note=m[1]+' '+m[2];}
+        t=m[3];
+      }else if((m=t.match(/^(\d+)\s*[x×]?\s+(.+)$/i))){q=+m[1];t=m[2];}
+      else if((m=t.match(/^(.+?)\s+[x×]\s*(\d+)$/i))){t=m[1];q=+m[2];}
+      else if((m=t.match(/^(.+?)\s+(\d+)\s*[x×]$/i))){t=m[1];q=+m[2];}
+      else if((m=t.match(/^(.+?)\s*\((\d+)\)$/))){t=m[1];q=+m[2];}
+      if(!(q>=1&&q<=999))q=1;
+      t=t.replace(/[.,;:!]+$/,'').replace(/\s+/g,' ').trim();
+      if(!t)return;
+      t=cap(t);
+      note=[note,pnote].filter(Boolean).join(', ');
+      const key=shopName.toLowerCase()+'|'+t.toLowerCase();
+      if(key in idx){out[idx[key]].q+=q;}else{idx[key]=out.length;out.push({n:t,q:q,note:note,shopName:shopName,projName:projName});}
+    });
+    return out;
+  }
+  function previewText(rows){
+    if(!rows.length)return 'Nothing detected yet.';
+    return rows.length+' item'+(rows.length>1?'s':'')+' found: '+rows.slice(0,6).map(r=>(r.q>1?r.q+'\u00d7 ':'')+r.n).join(', ')+(rows.length>6?' \u2026':'');
+  }
+  async function pasteClipboard(id,cb){
+    try{const t=await navigator.clipboard.readText();if(!t){flash('Clipboard is empty');return;}
+      document.getElementById(id).value=t;cb();}
+    catch(e){flash('Long-press the box and tap Paste');}
+  }
+  function findStoreByName(name){const n=String(name).trim().toLowerCase();for(const k in data.stores){if(data.stores[k].name.trim().toLowerCase()===n)return k;}return null;}
+  function findProjByName(name){const n=String(name).trim().toLowerCase();const p=data.projects.find(x=>x.name.trim().toLowerCase()===n);return p?p.name:null;}
+  // shops and projects named in a shared list that do not exist here yet (created only when the paste is confirmed)
+  function pendingShops(){return [...new Set(pasteRows.filter(r=>r.shop&&r.shop.indexOf('__p:')===0).map(r=>r.shop.slice(4)))];}
+  function pendingProjs(){return [...new Set(pasteRows.map(r=>r.proj).filter(n=>n&&!data.projects.some(p=>p.name===n)))];}
+  function projOptions(sel){return '<option value="">No project</option>'+data.projects.map(p=>'<option value="'+esc(p.name)+'" '+(p.name===sel?'selected':'')+'>'+esc(p.name)+'</option>').join('')+
+    pendingProjs().map(n=>'<option value="'+esc(n)+'" '+(n===sel?'selected':'')+'>'+esc(n)+' (new project)</option>').join('');}
+  function shopOptions(sel,ph){return '<option value="">'+ph+'</option>'+Object.keys(data.stores).map(k=>'<option value="'+k+'" '+(k===sel?'selected':'')+'>'+esc(data.stores[k].name)+'</option>').join('')+
+    pendingShops().map(n=>'<option value="__p:'+esc(n)+'" '+('__p:'+n===sel?'selected':'')+'>'+esc(n)+' (new shop)</option>').join('')+'<option value="__new">+ New shop\u2026</option>';}
+  function addRowsToStore(key,rows){
+    const s=data.stores[key];s.hist=s.hist||{};let added=0,dup=0;const fresh=[];
+    rows.forEach(r=>{
+      const ex=s.items.find(i=>i.n.toLowerCase()===r.n.toLowerCase());
+      if(ex&&!ex.d){dup++;return;}
+      if(fresh.some(f=>f.n.toLowerCase()===r.n.toLowerCase())){dup++;return;}
+      if(ex&&ex.d){ex.d=false;ex.q=r.q;if(r.note)ex.note=r.note;if(r.proj)ex.proj=r.proj;}
+      else fresh.push({n:r.n,q:r.q,note:r.note||'',proj:r.proj||'',d:false});
+      s.hist[r.n]=(s.hist[r.n]||0)+1;added++;
+    });
+    s.items.unshift(...fresh);
+    return {added:added,dup:dup};
+  }
+  function summary(res){let m='Added '+res.added;if(res.dup)m+=' \u00b7 '+res.dup+' already on list';return m;}
+
+  // --- quick paste into the current shop ---
+  function openQuickPaste(){
+    document.getElementById('qpShop').textContent=data.stores[currentStore].name;
+    document.getElementById('qpText').value='';
+    document.getElementById('qpProj').innerHTML=projOptions('');
+    updateQuickPreview();
+    document.getElementById('quickPasteBg').classList.add('open');
+  }
+  function updateQuickPreview(){document.getElementById('qpPreview').textContent=previewText(parseList(document.getElementById('qpText').value));}
+  function confirmQuickPaste(){
+    const rows=parseList(document.getElementById('qpText').value);
+    if(!rows.length){flash('Nothing to add');return;}
+    const proj=document.getElementById('qpProj').value;rows.forEach(r=>r.proj=proj);
+    const res=addRowsToStore(currentStore,rows);
+    document.getElementById('quickPasteBg').classList.remove('open');
+    save();renderStoreItems();flash(summary(res));
+  }
+
+  // --- mixed paste with review (from start screen or a project) ---
+  let pasteRows=[],pasteOrigin='entry';
+  function openPaste(origin){
+    pasteOrigin=origin;document.getElementById('pText').value='';updatePastePreview();
+    document.getElementById('pasteBg').classList.add('open');
+  }
+  function updatePastePreview(){document.getElementById('pPreview').textContent=previewText(parseList(document.getElementById('pText').value));}
+  function guessShop(name){
+    const n=name.toLowerCase();let best=null,score=0;
+    for(const k in data.stores){
+      const s=data.stores[k];let sc=0;const h=s.hist||{};
+      for(const hk in h){if(hk.toLowerCase()===n)sc+=h[hk];}
+      if(s.items.some(i=>i.n.toLowerCase()===n))sc+=1;
+      if((s.freq||[]).some(f=>f.toLowerCase()===n))sc+=1;
+      if(sc>score){score=sc;best=k;}
+    }
+    return best;
+  }
+  let pasteTrusted=false;
+  function toPasteReview(){
+    const rows=parseList(document.getElementById('pText').value);
+    if(!rows.length){flash('Nothing to add');return;}
+    pasteTrusted=rows.trusted;
+    const dproj=pasteOrigin==='projDetail'?currentProj:'';
+    pasteRows=rows.map(r=>{
+      let shop='',guessed=false,proj=dproj;
+      if(r.shopName){const k=findStoreByName(r.shopName);if(k)shop=k;else if(rows.trusted)shop='__p:'+r.shopName;}
+      if(!shop){const g=guessShop(r.n);if(g){shop=g;guessed=true;}}
+      if(r.projName){const pn=findProjByName(r.projName);if(pn)proj=pn;else if(rows.trusted)proj=r.projName;}
+      return {n:r.n,q:r.q,note:r.note,shop:shop,proj:proj,guessed:guessed};
+    });
+    document.getElementById('pasteBg').classList.remove('open');
+    renderPasteReview();go('pasteReview');
+  }
+  function newShopPrompt(){
+    const name=(prompt('New shop name')||'').trim();if(!name)return null;
+    const k=slug(name);data.stores[k]={name:name,items:[],freq:[],hist:{}};save();flash(name+' added');return k;
+  }
+  function renderPasteReview(){
+    document.getElementById('allShop').innerHTML=shopOptions('','All to shop\u2026');
+    document.getElementById('allProj').innerHTML='<option value="__keep">All to project\u2026</option>'+projOptions('');
+    const el=document.getElementById('prList');el.innerHTML='';
+    if(!pasteRows.length){el.innerHTML='<div class="empty">All lines removed. Tap Cancel to go back.</div>';}
+    pasteRows.forEach((r,idx)=>{
+      const row=document.createElement('div');row.className='pasterow';
+      row.innerHTML='<div class="pr1"><input value="'+esc(r.n)+'">'+(r.q>1?'<span class="prq">\u00d7'+r.q+'</span>':'')+'<button class="prx" aria-label="Remove">&#215;</button></div>'+
+        '<div class="pr2"><select class="ps'+(r.shop?'':' need')+'">'+shopOptions(r.shop,'Choose shop\u2026')+'</select><select class="pp">'+projOptions(r.proj)+'</select></div>'+
+        (r.note?'<div class="guess">Note: '+esc(r.note)+'</div>':'')+
+        (r.guessed?'<div class="guess">Suggested: where you usually buy it</div>':'')+
+        (r.shop.indexOf('__p:')===0?'<div class="guess">New shop from the shared list</div>':'');
+      row.querySelector('input').oninput=e=>{r.n=e.target.value;};
+      row.querySelector('.prx').onclick=()=>{pasteRows.splice(idx,1);renderPasteReview();};
+      row.querySelector('.ps').onchange=e=>{
+        const v=e.target.value;
+        if(v==='__new'){const k=newShopPrompt();if(k){r.shop=k;r.guessed=false;}renderPasteReview();return;}
+        r.shop=v;r.guessed=false;e.target.classList.toggle('need',!v);
+      };
+      row.querySelector('.pp').onchange=e=>{r.proj=e.target.value;};
+      el.appendChild(row);
+    });
+    document.getElementById('prAddBtn').textContent='Add '+pasteRows.length+' item'+(pasteRows.length===1?'':'s');
+  }
+  function applyAllShop(sel){
+    let v=sel.value;if(!v)return;
+    if(v==='__new'){v=newShopPrompt();if(!v){sel.value='';return;}}
+    pasteRows.forEach(r=>{r.shop=v;r.guessed=false;});renderPasteReview();
+  }
+  function applyAllProj(sel){const v=sel.value;if(v==='__keep')return;pasteRows.forEach(r=>r.proj=v);renderPasteReview();}
+  function cancelPaste(){pasteRows=[];go(pasteOrigin==='projDetail'?'projDetail':'entry');}
+  function commitPaste(){
+    pasteRows.forEach(r=>r.n=cap(String(r.n).trim()));
+    pasteRows=pasteRows.filter(r=>r.n);
+    if(!pasteRows.length){cancelPaste();return;}
+    if(pasteRows.some(r=>!r.shop)){flash('Pick a shop for every item');renderPasteReview();return;}
+    // create the shops and projects that came with a shared list
+    pasteRows.forEach(r=>{
+      if(r.shop.indexOf('__p:')===0){
+        const name=r.shop.slice(4);let k=findStoreByName(name);
+        if(!k){k=slug(name);data.stores[k]={name:name,items:[],freq:[],hist:{}};}
+        r.shop=k;
+      }
+      if(r.proj&&!data.projects.some(p=>p.name===r.proj)){data.projects.push({name:r.proj,color:projColors[data.projects.length%projColors.length]});}
+    });
+    const byShop={};pasteRows.forEach(r=>{(byShop[r.shop]=byShop[r.shop]||[]).push(r);});
+    const tot={added:0,dup:0};
+    for(const k in byShop){const res=addRowsToStore(k,byShop[k]);tot.added+=res.added;tot.dup+=res.dup;}
+    const projs=[...new Set(pasteRows.map(r=>r.proj))];
+    save();pasteRows=[];
+    if(pasteOrigin==='projDetail'){renderProjItems();go('projDetail');}
+    else if(pasteTrusted&&projs.length===1&&projs[0]){openProj(projs[0]);}
+    else{go('stores');}
+    flash(summary(tot));
+  }
+
+  // ================= SEND A LIST =================
+  function listLine(it){return '- '+it.n+(it.q>1?' x'+it.q:'')+(it.note?' ('+it.note+')':'');}
+  function shopText(key){
+    const s=data.stores[key];const open=s.items.filter(i=>!i.d);
+    if(!open.length)return '';
+    return ['\u{1F6D2} Aisle list',s.name+':'].concat(open.map(listLine)).join('\n');
+  }
+  function projText(name){
+    const out=['\u{1F6D2} Aisle list','Project: '+name];let n=0;
+    for(const k in data.stores){
+      const m=data.stores[k].items.filter(i=>i.proj===name&&!i.d);
+      if(!m.length)continue;
+      out.push(data.stores[k].name+':');m.forEach(i=>{out.push(listLine(i));n++;});
+    }
+    return n?out.join('\n'):'';
+  }
+  async function sendText(text){
+    if(!text){flash('Nothing left to send');return;}
+    if(navigator.share){
+      try{await navigator.share({text:text});return;}
+      catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    try{await navigator.clipboard.writeText(text);flash('List copied — paste it into a message');return;}catch(e){}
+    document.getElementById('sendText').value=text;document.getElementById('sendBg').classList.add('open');
+  }
+  function sendShop(){sendText(shopText(currentStore));}
+  function sendProj(){sendText(projText(currentProj));}
+
+  // ================= LOCATION =================
+  // The phone only shares its position while the app is open. Nothing is sent anywhere: distances are worked out on the phone.
+  let here=null,locState='idle';
+  function wantLoc(){return !(data.settings&&data.settings.askLoc===false);}
+  function dist(a,b){
+    const R=6371000,r=x=>x*Math.PI/180;
+    const h=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;
+    return 2*R*Math.asin(Math.sqrt(h));
+  }
+  function fmtDist(m){return m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m<10000?(m/1000).toFixed(1):Math.round(m/1000))+' km';}
+  function locate(){
+    if(!('geolocation' in navigator)){locState='unavailable';refreshLocUI();return;}
+    locState='asking';refreshLocUI();
+    navigator.geolocation.getCurrentPosition(p=>{
+      here={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||0,t:Date.now()};
+      locState='ok';refreshLocUI();
+    },err=>{locState=(err&&err.code===1)?'denied':'unavailable';refreshLocUI();},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  }
+  function nearestShop(){
+    if(!here)return null;let best=null;
+    for(const k in data.stores){const s=data.stores[k];if(!s.loc)continue;const d=dist(here,s.loc);if(!best||d<best.d)best={key:k,d:d};}
+    return best;
+  }
+  // shortest way to visit every shop once, starting from where you are (straight-line distances)
+  function planRoute(keys){
+    if(!here)return null;
+    const pts=keys.filter(k=>data.stores[k].loc);if(!pts.length)return null;
+    const legsOf=order=>{let cur=here,t=0;const l=[];order.forEach(k=>{const d=dist(cur,data.stores[k].loc);l.push(d);t+=d;cur=data.stores[k].loc;});return {order:order,legs:l,total:t};};
+    let best=null;
+    if(pts.length<=7){
+      const walk=(done,left)=>{
+        if(!left.length){const r=legsOf(done);if(!best||r.total<best.total)best=r;return;}
+        left.forEach((k,i)=>walk(done.concat(k),left.slice(0,i).concat(left.slice(i+1))));
+      };
+      walk([],pts);
+    }else{
+      const left=pts.slice(),order=[];let cur=here;
+      while(left.length){let bi=0,bd=Infinity;left.forEach((k,i)=>{const d=dist(cur,data.stores[k].loc);if(d<bd){bd=d;bi=i;}});const k=left.splice(bi,1)[0];order.push(k);cur=data.stores[k].loc;}
+      best=legsOf(order);
+    }
+    best.missing=keys.filter(k=>!data.stores[k].loc);
+    return best;
+  }
+  function projRouteNote(name){
+    if(!wantLoc()||!here)return '';
+    const r=planRoute(Object.keys(data.stores).filter(k=>data.stores[k].items.some(i=>i.proj===name&&!i.d)));
+    return r?' &#183; '+fmtDist(r.total)+' route':'';
+  }
+  function storeSub(s,open){return open+' left to buy'+((wantLoc()&&here&&s.loc)?' · '+fmtDist(dist(here,s.loc)):'');}
+  function updateHereBar(){
+    const b=document.getElementById('hereBar');if(!b)return;
+    if(!wantLoc()||!here){b.style.display='none';return;}
+    const nb=nearestShop();b.style.display='flex';
+    if(!nb){b.className='herebar';b.innerHTML='<span>&#128205;</span><span class="hb-t">No shop locations saved yet<span class="hb-s">When you are in a shop, open it and tap Save location.</span></span>';return;}
+    const s=data.stores[nb.key],open=openCount(s.items),at=nb.d<=200;
+    b.className='herebar'+(at?' at':'');
+    b.innerHTML='<span>&#128205;</span><span class="hb-t">'+(at?'You’re at '+esc(s.name):'Nearest: '+esc(s.name)+' · '+fmtDist(nb.d))+'<span class="hb-s">'+open+' left to buy</span></span><span class="chev">&#8250;</span>';
+  }
+  function openNearest(){const nb=nearestShop();if(nb)openStore(nb.key);else go('stores');}
+  function refreshLocUI(){
+    updateHereBar();updateLocStatus();
+    const a=document.querySelector('.screen.active');const id=a?a.id:'';
+    if(id==='stores')renderStores();else if(id==='projects')renderProjects();else if(id==='projDetail')renderProjItems();
+  }
+  function updateLocBtn(){
+    const s=data.stores[currentStore],b=document.getElementById('locBtn'),c=document.getElementById('locClear');if(!s||!b)return;
+    b.innerHTML=s.loc?'&#128205; Location saved · update to here':'&#128205; Save location — I’m here now';
+    c.style.display=s.loc?'':'none';
+  }
+  function saveShopLoc(){
+    const key=currentStore;
+    if(!('geolocation' in navigator)){flash('Location is not available on this device');return;}
+    flash('Finding where you are…');
+    navigator.geolocation.getCurrentPosition(p=>{
+      const s=data.stores[key];if(!s)return;
+      const acc=Math.round(p.coords.accuracy||0);
+      s.loc={lat:p.coords.latitude,lng:p.coords.longitude,acc:acc};
+      here={lat:s.loc.lat,lng:s.loc.lng,acc:acc,t:Date.now()};locState='ok';
+      save();if(currentStore===key)updateLocBtn();
+      flash(acc>100?'Saved, but rough (within '+fmtDist(acc)+'). Update it later for a better fix.':'Location saved for '+s.name);
+    },err=>{flash((err&&err.code===1)?'Location is blocked. Allow it for this app in your phone settings.':'Could not find your position. Try again near the entrance.');},
+    {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  }
+  function clearShopLoc(){
+    const s=data.stores[currentStore];if(!s||!s.loc)return;
+    if(!confirm('Forget the saved location for '+s.name+'?'))return;
+    delete s.loc;save();updateLocBtn();flash('Location cleared');
+  }
+
+  // ================= BACKUP & SETTINGS SHEET =================
+  function updateMoreBtn(){
+    const b=document.getElementById('moreBtn');if(!b)return;
+    const last=data.lastBackup||0,days=Math.floor((Date.now()-last)/864e5);
+    b.textContent='Backup & settings'+(last&&days>=21?' · backup due':'');
+  }
+  function openMore(){updateBackupNote();updateLocStatus();document.getElementById('moreBg').classList.add('open');}
+  function updateLocStatus(){
+    const st=document.getElementById('locStatus'),tg=document.getElementById('locToggle');if(!st||!tg)return;
+    const on=wantLoc();tg.textContent=on?'Turn off location':'Turn on location';
+    const n=Object.keys(data.stores).filter(k=>data.stores[k].loc).length;
+    let msg;
+    if(!on)msg='Off. The app does not ask where you are.';
+    else if(locState==='ok')msg='On. Found you'+(here&&here.acc?' (within about '+fmtDist(here.acc)+')':'')+'. '+n+(n===1?' shop has':' shops have')+' a saved location.';
+    else if(locState==='asking')msg='On. Finding where you are…';
+    else if(locState==='denied')msg='On, but blocked. Allow location for this app in your phone settings.';
+    else if(locState==='unavailable')msg='On, but no position could be found right now.';
+    else msg='On. The app asks where you are when it opens.';
+    st.textContent=msg+' Your position is only used on this phone.';
+  }
+  function toggleLoc(){
+    data.settings=data.settings||{};data.settings.askLoc=!wantLoc();save();
+    if(wantLoc())locate();else{here=null;locState='idle';refreshLocUI();}
+  }
+
+  document.querySelectorAll('.sheet-bg').forEach(bg=>bg.onclick=(e)=>{if(e.target===bg)bg.classList.remove('open');});
+
+  function go(id){
+    if(id!=='stores'&&reorderStores){reorderStores=false;const b=document.getElementById('reorderStoresBtn');if(b){b.classList.remove('on');b.textContent='Reorder';}}
+    if(id!=='storeDetail'&&reorderItems){reorderItems=false;const b=document.getElementById('reorderItemsBtn');if(b){b.classList.remove('on');b.textContent='Reorder';}}
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');
+    document.getElementById(id).scrollTop=0;
+    if(id==='stores')renderStores();if(id==='projects')renderProjects();
+    if(id==='entry'){document.getElementById('storeCount').textContent=Object.keys(data.stores).length+' shops';document.getElementById('projCount').textContent=data.projects.length+' projects';updateBackupNote();updateMoreBtn();updateHereBar();}}
+
+
+  // --- offline: a real service worker file caches the whole app on first visit ---
+  if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+  }
+  // ask the browser to keep saved lists even when the phone is low on space
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
+
+  load();go('entry');
+  // ask where you are when the app opens, and again when you come back to it after a while
+  if(wantLoc())locate();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wantLoc()&&(!here||Date.now()-here.t>120000))locate();});
+</script>
+</body>
+</html>
