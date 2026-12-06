@@ -13,7 +13,7 @@ It is a web app that installs to the phone's Home Screen and works with no inter
 | `version.json` | The current version number and the list of files that make up the app. Read only when "Check for update" is tapped |
 | `manifest.webmanifest` | Name, colours and icons used when installing |
 | `icons/` | Home Screen icons |
-| `vendor/` | Leaflet, the map library used by the location picker (BSD licence, file included) |
+| `vendor/` | Leaflet for the location picker (BSD), qrcode-generator for making QR codes (MIT, notice in the file) and jsQR for reading them (Apache 2.0). Licence files included |
 | `fonts/` | Inter and Fraunces, stored locally so nothing loads from the internet (SIL Open Font License, licence files included) |
 
 ## Put it online with GitHub Pages
@@ -74,12 +74,14 @@ A shop with aisles can also have a drawn plan: gear on the shop, then **Floor pl
 
 ## Sharing a list
 
-There is no server, so lists do not sync live. Instead:
+There is no server, so lists do not sync live. A list is handed over in one of two ways. In a shop or project, tap **Send this list** / **Send this project**:
 
-1. In a shop or project, tap **Send this list** / **Send this project** and send the text in any message app.
-2. The other person copies the message and taps **Paste a list from a message** in their Aisle.
+- **Send as a message.** The list goes out as plain text in any message app. The other person copies the message and taps **Add a list: paste or scan** in their Aisle.
+- **Show a QR code.** For someone next to you. The code holds a link to the app with the list packed inside it, so it works offline. They scan it in their Aisle with **Add a list → Scan a QR code**, or with their phone's own camera.
 
-Shops and the project named in the message are created if they are missing. Pasting an updated list again only adds what is new.
+Scanning with the phone's camera opens the link in the browser, which keeps its lists separately from an Aisle on the Home Screen. The page says so and offers **Copy the list**, to paste into the Home Screen app.
+
+Shops and the project named in the list are created if they are missing. Adding an updated list again only adds what is new. A very long list does not fit in one QR code; send it as a message.
 
 ## Appearance
 
