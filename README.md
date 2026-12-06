@@ -62,7 +62,7 @@ The phone cannot tell which aisle you are standing in, since GPS is not accurate
 
 A shop with aisles can also have a drawn plan: gear on the shop, then **Floor plan**.
 
-- **Draw it.** Pick Entrance, Checkout or an aisle, then tap or drag on the grid. Leave the walkways empty. Three grid sizes.
+- **Draw it.** Pick Entrance, Checkout or an aisle, then tap or drag on the grid. Leave the walkways empty. Add rows and columns one at a time, on any side, up to 24 wide and 40 long. A wide plan scrolls sideways; pick **Scroll** to move around it without drawing.
 - **Shop with it.** The **Map** button on the shop's list opens the plan with a dotted route from where you are, past every aisle that still has items (in the aisles' walking order), to the checkout. The route stays on the walkways. The next aisle is highlighted and its items are listed under the map, ready to tick off.
 - **Where you are** is taken from the last thing you ticked off, or the entrance at the start of a trip. The phone does not sense your position indoors.
 - Tap any aisle on the map to see its items. Items with no aisle, or in an aisle that is not drawn, stay in the list and are counted under the map.
