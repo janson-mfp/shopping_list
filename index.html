@@ -222,6 +222,26 @@
   .planhd .pt{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:19px;font-weight:600;}
   .planhd .ps{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;}
   .textbtn{width:100%;padding:12px;border:none;background:none;color:var(--danger);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;}
+  .qrbox{background:#fff;border-radius:16px;padding:14px;margin:0 auto 14px;max-width:300px;}
+  .qrbox svg{display:block;width:100%;height:auto;}
+  .scanwrap{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:1;margin-bottom:12px;}
+  .scanwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .scanwrap .frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:14px;pointer-events:none;}
+  .recvlist{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14px;line-height:1.5;max-height:26vh;overflow-y:auto;white-space:pre-wrap;margin-bottom:12px;}
+  .cartbar{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:14px 20px;border:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card-alt);color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;}
+  .cartacts{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px 4px;}
+  .cartacts .tool{flex:1;white-space:nowrap;}
+  .cartlink{display:block;width:100%;border:none;background:none;color:var(--spruce-text);font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 20px;text-align:left;cursor:pointer;}
+  .histrow .hn{flex:1;min-width:0;}
+  .hadd{flex:0 0 auto;width:34px;height:34px;margin-left:12px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--spruce-text);font-size:19px;line-height:1;cursor:pointer;}
+  .hadd:active{background:var(--press);}
+  .foldbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;}
+  .cap{margin:-4px 0 14px;font-size:12.5px;}
+  .syrow{padding:12px 0;border-bottom:1px solid var(--line);}
+  .syrow .sn{font-size:15.5px;font-weight:600;}
+  .syrow .ss{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45;}
+  .syrow select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--card);}
+  .syrow select.need{border-color:var(--danger);background:var(--danger-soft);}
 </style>
 </head>
 <body>
@@ -239,7 +259,7 @@
         <div class="di">&#127919;</div><div class="cnt" id="projCount">projects</div>
         <h2>By project</h2><p>Focused on one job. See what's left, and where to buy it.</p>
       </div>
-      <button class="pastebig" onclick="openPaste('entry')">&#128203; Paste a list from a message</button>
+      <button class="pastebig" onclick="openPaste('entry')">&#128203; Add a list: paste or scan</button>
     </div>
   </div>
 
@@ -256,7 +276,7 @@
 
   <div class="screen" id="history">
     <header class="bar">
-      <div class="hleft"><button class="back" onclick="go('stores')">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">History</div><h1>Recently bought</h1></div>
+      <div class="hleft"><button class="back" id="histBack" onclick="closeHistory()">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">History</div><h1 id="histTitle">Recently bought</h1></div>
     </header>
     <div id="histList"></div>
     <div id="histEmpty"></div>
@@ -282,7 +302,6 @@
     <div class="freq" id="freqWrap"><h3>Frequently bought here</h3><div class="chips" id="freqChips"></div></div>
     <div class="footbar">
       <button class="reset" onclick="sendShop()">Send this list</button>
-      <button class="reset" onclick="resetStore()">Start a new trip &#8212; uncheck all</button>
     </div>
   </div>
 
@@ -353,10 +372,10 @@
   </div>
 
   <div class="sheet-bg" id="pasteBg">
-    <div class="sheet"><h2>Paste a list</h2>
+    <div class="sheet"><h2>Add a list</h2>
       <div class="field"><label>Your list</label>
         <textarea class="pastebox" id="pText" placeholder="Paste the message here&#10;milk&#10;2 bread&#10;screws x20" oninput="updatePastePreview()"></textarea>
-        <button class="clipbtn" onclick="pasteClipboard('pText',updatePastePreview)">&#128203; Paste from clipboard</button></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><button class="clipbtn" onclick="pasteClipboard('pText',updatePastePreview)">&#128203; Paste from clipboard</button><button class="clipbtn" id="scanOpen" onclick="openScan()">Scan a QR code</button></div></div>
       <div class="pvw" id="pPreview"></div>
       <button class="save" onclick="toPasteReview()">Next &#8212; choose shops</button>
     </div>
@@ -377,10 +396,12 @@
         <div class="seg" id="themeSeg"><button data-t="auto" onclick="setTheme('auto')">Auto</button><button data-t="light" onclick="setTheme('light')">Light</button><button data-t="dark" onclick="setTheme('dark')">Dark</button></div>
         <div class="pvw" style="margin:-4px 0 0">Auto follows your phone&#8217;s light or dark setting.</div></div>
       <div class="field"><label>Location</label>
+        <button class="tool foldbtn" id="locMore" onclick="toggleLocMore()" style="width:100%"><span id="locSum">On</span><span id="locArrow">&#9662;</span></button>
+        <div id="locPanel" style="display:none;margin-top:12px">
         <div class="pvw" id="locStatus" style="margin:0 0 10px"></div>
         <div class="pvw" style="margin:0 0 8px">Counts as &#8220;at the shop&#8221; within:</div>
         <div class="seg" id="radSeg"><button data-r="100" onclick="setRadius(100)">100 m</button><button data-r="200" onclick="setRadius(200)">200 m</button><button data-r="400" onclick="setRadius(400)">400 m</button></div>
-        <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div>
+        <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div></div>
       <div class="field"><label>Backup</label>
         <div class="pvw" id="savedNote" style="margin:0 0 10px">Everything you add is saved on this device.</div>
         <div class="entrytools">
@@ -399,9 +420,56 @@
     <div class="sheet"><h2>Send this list</h2>
       <div class="field"><label>Copy this into a message</label>
         <textarea class="pastebox" id="sendText" readonly></textarea></div>
-      <div class="pvw">The other person copies it and uses &#8220;Paste a list from a message&#8221; in their Aisle.</div>
+      <div class="pvw">The other person copies it and uses &#8220;Add a list&#8221; in their Aisle.</div>
     </div>
   </div>
+  <div class="sheet-bg" id="shareBg">
+    <div class="sheet"><h2 id="shTitle">Share this list</h2>
+      <div class="pvw" id="shSum" style="margin:0 0 14px"></div>
+      <button class="tool wide" onclick="shareAsLink()">Send an update (AirDrop, Messages&#8230;)</button>
+      <div class="pvw cap">For someone who also uses Aisle. Brings this list on their phone up to date: new items, what is bought, what was removed.</div>
+      <button class="tool wide" onclick="shareAsQr()">Show a QR code</button>
+      <div class="pvw cap">The same update, for someone standing next to you.</div>
+      <button class="tool wide" onclick="shareAsMessage()">Send as plain text</button>
+      <div class="pvw cap">Readable by anyone. Only adds the items that are left to buy.</div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="syncBg">
+    <div class="sheet"><h2>Update from another phone</h2>
+      <div class="pvw" id="syWhen" style="margin:0 0 4px"></div>
+      <div id="syList" style="margin-bottom:14px"></div>
+      <button class="save" onclick="applySync()">Update my lists</button>
+      <button class="tool wide" id="syCopy" style="margin-top:10px" onclick="syncCopy()">Copy the link</button>
+      <div class="pvw" id="syNote" style="margin-top:4px"></div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="qrBg">
+    <div class="sheet"><h2>Scan to get this list</h2>
+      <div class="qrbox" id="qrBox"></div>
+      <div class="pvw" id="qrNote" style="text-align:center"></div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="scanBg">
+    <div class="sheet"><h2>Scan a QR code</h2>
+      <div class="scanwrap"><video id="scanVideo" playsinline muted autoplay></video><div class="frame"></div></div>
+      <div class="pvw" id="scanNote">Point the camera at the code on the other phone.</div>
+      <button class="tool wide" onclick="closeScan()">Cancel</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="recvBg">
+    <div class="sheet"><h2>A list for you</h2>
+      <div class="pvw" id="rvSum" style="margin:0 0 10px"></div>
+      <div class="recvlist" id="rvText"></div>
+      <button class="save" onclick="recvAdd()">Add to my lists</button>
+      <button class="tool wide" style="margin-top:10px" onclick="recvCopy()">Copy the list</button>
+      <div class="pvw" id="rvNote" style="margin-top:4px"></div>
+    </div>
+  </div>
+
   <div class="sheet-bg" id="locBg">
     <div class="sheet"><h2>Where is <span id="lsName"></span>?</h2>
       <div class="pvw" id="lsStatus" style="margin:0 0 12px"></div>
@@ -504,8 +572,35 @@
       data=raw?JSON.parse(raw):JSON.parse(JSON.stringify(seed));
       for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
     }catch(e){storageOK=false;data=JSON.parse(JSON.stringify(seed));}
+    snapshotShadow();
   }
-  function save(){
+  // Every save compares the lists with how they looked at the previous save. An item that is new or changed
+  // gets the current time (m); an item that disappeared is noted in the shop's "gone" list. Two phones use
+  // these times to bring each other up to date: for each item, the later change wins.
+  let shadow=null;
+  function sigOf(i){return [i.n,i.q,i.note||'',i.proj||'',i.d?1:0].join('\u0001');}
+  function snapshotShadow(){
+    shadow={};
+    for(const k in data.stores){const m={};data.stores[k].items.forEach(i=>{m[i.n.toLowerCase()]={sig:sigOf(i),proj:i.proj||'',n:i.n};});shadow[k]=m;}
+  }
+  function stamp(){
+    if(!shadow){snapshotShadow();return;}
+    const now=Date.now();
+    for(const k in data.stores){
+      const st=data.stores[k],old=shadow[k]||{},seen={};
+      st.items.forEach(i=>{
+        const key=i.n.toLowerCase();seen[key]=1;
+        if(!old[key]||old[key].sig!==sigOf(i))i.m=now;
+        if(st.gone&&st.gone[key])delete st.gone[key];
+      });
+      for(const key in old){if(!seen[key]){st.gone=st.gone||{};st.gone[key]={n:old[key].n,t:now,proj:old[key].proj};}}
+      if(st.gone){for(const key in st.gone){if(now-st.gone[key].t>60*864e5)delete st.gone[key];}}
+    }
+    snapshotShadow();
+  }
+  function save(){stamp();persist();}
+  function saveQuiet(){snapshotShadow();persist();}          // for changes that already carry their own times (an update from another phone, a restored backup)
+  function persist(){
     if(!storageOK)return;
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
     catch(e){storageOK=false;const n=document.getElementById('savedNote');if(n)n.textContent='Saving is unavailable in this browser mode (private browsing?).';}
@@ -535,7 +630,7 @@
         if(!confirm('Replace your current lists with this backup? This cannot be undone.'))return;
         data=incoming;
         for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
-        save();applyTheme();document.getElementById('moreBg').classList.remove('open');go('entry');flash('Backup restored');
+        saveQuiet();applyTheme();document.getElementById('moreBg').classList.remove('open');go('entry');flash('Backup restored');
       }catch(e){flash('Could not read that file');}
     };
     reader.readAsText(file);
@@ -553,9 +648,9 @@
   }
 
   // --- history: log an item when it's bought (checked off) ---
-  function logHistory(name,storeName){
+  function logHistory(name,storeName,key){
     data.history=data.history||[];
-    data.history.unshift({n:name,store:storeName,t:Date.now()});
+    data.history.unshift({n:name,store:storeName,k:key||'',t:Date.now()});
     if(data.history.length>200)data.history.length=200;
   }
 
@@ -597,20 +692,39 @@
     const re={};keys.forEach(k=>re[k]=data.stores[k]);data.stores=re;
     save();renderStores();}
 
-  function openHistory(){renderHistory();go('history');}
+  let histShop=null;
+  function histMatch(e,key){const st=data.stores[key];return !!st&&(e.k===key||(!e.k&&e.store===st.name));}
+  function openHistory(key){
+    histShop=(key&&data.stores[key])?key:null;
+    document.getElementById('histTitle').textContent=histShop?'Bought at '+data.stores[histShop].name:'Recently bought';
+    document.getElementById('histBack').innerHTML=histShop?'&#8249; Back to list':'&#8249; Shops';
+    renderHistory();go('history');
+  }
+  function closeHistory(){if(histShop&&data.stores[histShop])openStore(histShop);else go('stores');}
+  function histAdd(e){
+    const key=(e.k&&data.stores[e.k])?e.k:findStoreByName(e.store||'');
+    if(!key){flash('That shop no longer exists');return;}
+    const st=data.stores[key],ex=st.items.find(i=>i.n.toLowerCase()===e.n.toLowerCase());
+    if(ex&&!ex.d){flash('Already on the list at '+st.name);return;}
+    if(ex)ex.d=false;else st.items.unshift({n:e.n,q:1,note:'',proj:'',d:false});
+    st.hist=st.hist||{};st.hist[e.n]=(st.hist[e.n]||0)+1;save();flash('Added to '+st.name);
+  }
   function renderHistory(){
     const el=document.getElementById('histList');el.innerHTML='';
-    const h=data.history||[];
+    const h=(data.history||[]).filter(e=>!histShop||histMatch(e,histShop));
     document.getElementById('histEmpty').innerHTML=h.length?'':'<div class="empty">Nothing bought yet. Items you check off will show up here.</div>';
     if(!h.length)return;
     h.forEach(e=>{
       const row=document.createElement('div');row.className='histrow';
-      row.innerHTML='<span class="hn">'+esc(e.n)+'</span><span class="hmeta">'+esc(e.store||'')+' &#183; '+timeAgo(e.t)+'</span>';
+      row.innerHTML='<span class="hn">'+esc(e.n)+'</span><span class="hmeta">'+(histShop?'':esc(e.store||'')+' &#183; ')+timeAgo(e.t)+'</span><button class="hadd" aria-label="Add to the list again">+</button>';
+      row.querySelector('.hadd').onclick=()=>histAdd(e);
       el.appendChild(row);
     });
-    const clr=document.createElement('button');clr.className='clearhist';clr.textContent='Clear history';
-    clr.onclick=()=>{if(confirm('Clear your purchase history?')){data.history=[];save();renderHistory();}};
-    el.appendChild(clr);
+    if(!histShop){
+      const clr=document.createElement('button');clr.className='clearhist';clr.textContent='Clear history';
+      clr.onclick=()=>{if(confirm('Clear your purchase history?')){data.history=[];save();renderHistory();}};
+      el.appendChild(clr);
+    }
   }
   function timeAgo(t){if(!t)return'';const s=Math.floor((Date.now()-t)/1000);
     if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';
@@ -632,7 +746,8 @@
     });
   }
 
-  function openStore(key){currentStore=key;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
+  let cartOpen=false,projCartOpen=false;
+  function openStore(key){currentStore=key;cartOpen=false;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
   function renderStoreItems(){
     const s=data.stores[currentStore];const el=document.getElementById('sdItems');el.innerHTML='';updateLocBtn();
     const active=sortedActive(s,s.items.filter(i=>!i.d)),done=s.items.filter(i=>i.d);
@@ -659,7 +774,21 @@
         el.appendChild(h);g.items.forEach(it=>el.appendChild(itemRow(it,'store')));
       });
     }
-    if(done.length){const d=document.createElement('div');d.className='divider';d.textContent='In the cart';el.appendChild(d);done.forEach(it=>el.appendChild(itemRow(it,'store')));}
+    if(done.length){
+      // bought items fold away into one line; open it to see them, clear them, or put them back
+      const bar=document.createElement('button');bar.className='cartbar';
+      bar.innerHTML='<span>&#10003; '+done.length+' in the cart</span><span>'+(cartOpen?'Hide &#9652;':'Show &#9662;')+'</span>';
+      bar.onclick=()=>{cartOpen=!cartOpen;renderStoreItems();};el.appendChild(bar);
+      if(cartOpen){
+        done.forEach(it=>el.appendChild(itemRow(it,'store')));
+        const act=document.createElement('div');act.className='cartacts';
+        act.innerHTML='<button class="tool" id="cartClear">Remove bought items</button><button class="tool" id="cartBack">Put all back on the list</button>';
+        el.appendChild(act);
+        act.querySelector('#cartClear').onclick=clearBought;act.querySelector('#cartBack').onclick=resetStore;
+      }
+    }
+    const hl=document.createElement('button');hl.className='cartlink';hl.innerHTML='Bought here before &#8250;';hl.onclick=()=>openHistory(currentStore);
+    if((data.history||[]).some(e=>histMatch(e,currentStore)))el.appendChild(hl);
     const chips=document.getElementById('freqChips');chips.innerHTML='';
     const names=s.items.map(i=>i.n.toLowerCase());
     const hist=s.hist||{};
@@ -672,7 +801,7 @@
       chips.appendChild(c);
     });
   }
-  function openProj(p){currentProj=p;document.getElementById('pdTitle').textContent=p;renderProjItems();go('projDetail');}
+  function openProj(p){currentProj=p;projCartOpen=false;document.getElementById('pdTitle').textContent=p;renderProjItems();go('projDetail');}
   function renderProjItems(){
     const el=document.getElementById('pdItems');el.innerHTML='';let openTotal=0;
     const groups=[];
@@ -698,12 +827,19 @@
       el.insertAdjacentHTML('beforeend','<div class="route">No route yet<small>Open each shop and tap Set location.</small></div>');
     }
     groups.forEach(g=>{
+      if(!g.open)return;                                       // a shop with nothing left to buy needs no heading
       const h=document.createElement('div');h.className='grouphdr';
       h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?legText(leg[g.key])+' · ':'')+g.open+' left</span>';
       el.appendChild(h);
       sortedActive(data.stores[g.key],g.items.filter(i=>!i.d)).forEach(it=>el.appendChild(itemRow(it,'proj')));
-      g.items.filter(i=>i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
     });
+    const bought=[];groups.forEach(g=>g.items.forEach(i=>{if(i.d)bought.push(i);}));
+    if(bought.length){
+      const bar=document.createElement('button');bar.className='cartbar';
+      bar.innerHTML='<span>&#10003; '+bought.length+' bought</span><span>'+(projCartOpen?'Hide &#9652;':'Show &#9662;')+'</span>';
+      bar.onclick=()=>{projCartOpen=!projCartOpen;renderProjItems();};el.appendChild(bar);
+      if(projCartOpen)bought.forEach(it=>el.appendChild(itemRow(it,'proj')));
+    }
   }
 
   function itemRow(it,context){
@@ -731,7 +867,7 @@
       const key=context==='store'?currentStore:findStoreKey(it),st=data.stores[key];
       if(it.d){it.d=false;save();rerenderActive();return;}
       const snap={rank:Object.assign({},st.rank||{}),lastTick:st.lastTick?Object.assign({},st.lastTick):null};
-      it.d=true;learnTick(st,it);logHistory(it.n,st.name);save();rerenderActive();
+      it.d=true;learnTick(st,it);logHistory(it.n,st.name,key);save();rerenderActive();
       flashUndo(it.n+' is in the cart',()=>{
         it.d=false;st.rank=snap.rank;st.lastTick=snap.lastTick;
         const h=data.history;if(h&&h[0]&&h[0].n===it.n&&Date.now()-h[0].t<15000)h.shift();
@@ -747,6 +883,7 @@
     else if(id==='projDetail')renderProjItems();
     else if(id==='stores')renderStores();
     else if(id==='projects')renderProjects();
+    else if(id==='history')renderHistory();
     else if(id==='planView'&&data.stores[currentStore])renderPlanView();
   }
 
@@ -844,6 +981,11 @@
     if(!was.length){flash('Nothing checked off yet');return;}
     const lt=s.lastTick;s.items.forEach(i=>i.d=false);s.lastTick=null;save();renderStoreItems();
     flashUndo('Fresh list ready',()=>{was.forEach(i=>i.d=true);s.lastTick=lt||null;save();rerenderActive();});
+  }
+  function clearBought(){
+    const s=data.stores[currentStore],before=s.items.slice(),n=before.filter(i=>i.d).length;if(!n)return;
+    s.items=s.items.filter(i=>!i.d);cartOpen=false;save();renderStoreItems();
+    flashUndo('Removed '+n+(n===1?' bought item':' bought items'),()=>{s.items=before;save();rerenderActive();});
   }
   function deleteStore(){if(confirm('Delete '+data.stores[currentStore].name+' and its list?')){closeShopSheet();delete data.stores[currentStore];save();go('stores');}}
   function deleteProj(){if(confirm('Delete project "'+currentProj+'"? Items stay in their shops, just untagged.')){
@@ -1276,14 +1418,17 @@
     return best;
   }
   let pasteTrusted=false;
+  const GENERIC_HEAD=/^(shopping ?list|grocery list|groceries|list|lista|to ?buy|to ?do|todo|ink[\u00f6o]pslista|handlalista|handla|att k[\u00f6o]pa|k[\u00f6o]p)$/i;
   function toPasteReview(){
+    const pastedLink=packedFrom(document.getElementById('pText').value);
+    if(pastedLink){document.getElementById('pasteBg').classList.remove('open');receivePacked(pastedLink,'paste');return;}     // a copied update link
     const rows=parseList(document.getElementById('pText').value);
     if(!rows.length){flash('Nothing to add');return;}
     pasteTrusted=rows.trusted;
     const dproj=pasteOrigin==='projDetail'?currentProj:'';
     pasteRows=rows.map(r=>{
       let shop='',guessed=false,proj=dproj;
-      if(r.shopName){const k=findStoreByName(r.shopName);if(k)shop=k;else if(rows.trusted)shop='__p:'+r.shopName;}
+      if(r.shopName){const k=findStoreByName(r.shopName);if(k)shop=k;else if(rows.trusted||!GENERIC_HEAD.test(r.shopName))shop='__p:'+r.shopName;}
       if(!shop){const g=guessShop(r.n);if(g){shop=g;guessed=true;}}
       if(r.projName){const pn=findProjByName(r.projName);if(pn)proj=pn;else if(rows.trusted)proj=r.projName;}
       return {n:r.n,q:r.q,note:r.note,shop:shop,proj:proj,guessed:guessed};
@@ -1331,6 +1476,9 @@
     pasteRows=pasteRows.filter(r=>r.n);
     if(!pasteRows.length){cancelPaste();return;}
     if(pasteRows.some(r=>!r.shop)){flash('Pick a shop for every item');renderPasteReview();return;}
+    // a shop that does not exist here is only created after asking
+    const fresh=[...new Set(pasteRows.filter(r=>r.shop.indexOf('__p:')===0).map(r=>r.shop.slice(4)))].filter(n=>!findStoreByName(n));
+    if(fresh.length&&!confirm(fresh.length===1?'\u201c'+fresh[0]+'\u201d is not one of your shops. Create it?':'These are not among your shops: '+fresh.join(', ')+'. Create them?')){renderPasteReview();return;}
     // create the shops and projects that came with a shared list
     pasteRows.forEach(r=>{
       if(r.shop.indexOf('__p:')===0){
@@ -1376,8 +1524,270 @@
     try{await navigator.clipboard.writeText(text);flash('List copied — paste it into a message');return;}catch(e){}
     document.getElementById('sendText').value=text;document.getElementById('sendBg').classList.add('open');
   }
-  function sendShop(){sendText(shopText(currentStore));}
-  function sendProj(){sendText(projText(currentProj));}
+  // ---- share sheet: as a message, or as a QR code for someone standing next to you ----
+  let shareText='',shareCtx=null;
+  function openShare(kind,id){
+    const text=kind==='shop'?shopText(id):projText(id);
+    const st=kind==='shop'?data.stores[id]:null;
+    const anything=text||(kind==='shop'?(st.items.length||Object.keys(st.gone||{}).length):projItems(id).length);
+    if(!anything){flash('Nothing to send yet');return;}
+    shareText=text;shareCtx={kind:kind,id:id};
+    document.getElementById('shTitle').textContent=kind==='shop'?'Share '+st.name:'Share '+id;
+    document.getElementById('shSum').textContent=text?previewText(parseList(text)).replace(' found',' left to buy'):'Nothing left to buy. An update still tells the other phone what was bought.';
+    document.getElementById('shareBg').classList.add('open');
+  }
+  function sendShop(){openShare('shop',currentStore);}
+  function sendProj(){openShare('proj',currentProj);}
+  function shareAsMessage(){
+    document.getElementById('shareBg').classList.remove('open');
+    if(!shareText){flash('Nothing left to send as text');return;}
+    sendText(shareText);
+  }
+  // What an update carries: only the shop (or the project's items) being shared, never the rest of your lists.
+  function shopPayload(key,projName,lean){
+    const st=data.stores[key];
+    const out={name:st.name,
+      items:st.items.filter(i=>!projName||i.proj===projName).map(i=>({n:i.n,q:i.q,note:i.note||'',proj:i.proj||'',d:i.d?1:0,m:i.m||0})),
+      gone:Object.keys(st.gone||{}).map(k=>st.gone[k]).filter(g=>!projName||g.proj===projName).map(g=>({n:g.n,t:g.t}))};
+    if(!projName&&!lean){
+      if((st.sections||[]).length){out.sections=st.sections;out.secOf=st.secOf||{};if(planOf(st))out.plan=st.plan;}
+      if(st.loc)out.loc={lat:st.loc.lat,lng:st.loc.lng};
+    }
+    return out;
+  }
+  function buildPayload(ctx,lean){
+    const out={v:2,t:Date.now(),shops:[],projs:{}};
+    if(ctx.kind==='shop')out.shops.push(shopPayload(ctx.id,null,lean));
+    else{
+      out.proj=ctx.id;
+      for(const k in data.stores){
+        const st=data.stores[k];
+        if(st.items.some(i=>i.proj===ctx.id)||Object.keys(st.gone||{}).some(g=>st.gone[g].proj===ctx.id))out.shops.push(shopPayload(k,ctx.id,lean));
+      }
+    }
+    out.shops.forEach(sh=>sh.items.forEach(i=>{if(i.proj){const pr=data.projects.find(x=>x.name===i.proj);out.projs[i.proj]=pr?pr.color:'';}}));
+    if(out.proj&&!(out.proj in out.projs)){const pr=data.projects.find(x=>x.name===out.proj);out.projs[out.proj]=pr?pr.color:'';}
+    return out;
+  }
+  // the link for an update; if it would be too long it is tried again without the shop map
+  async function updateUrl(limit){
+    for(const lean of [false,true]){
+      const url=appUrl()+'#l='+(await packText(JSON.stringify(buildPayload(shareCtx,lean))));
+      if(url.length<=limit)return url;
+    }
+    return null;
+  }
+  async function shareAsLink(){
+    document.getElementById('shareBg').classList.remove('open');
+    let url;
+    try{url=await updateUrl(6000);}catch(e){url=null;}
+    if(!url){flash('This list is too long for a link. Send it as plain text instead.');return;}
+    if(navigator.share){
+      try{await navigator.share({title:'Aisle list',url:url});return;}
+      catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    try{await navigator.clipboard.writeText(url);flash('Link copied');}catch(e){flash('Could not share the link here. Use the QR code instead.');}
+  }
+  // The QR code holds a link to this app with the list packed into it. No server is involved:
+  // the list travels inside the code itself.
+  const libLoading={};
+  function loadLib(src){
+    if(!libLoading[src])libLoading[src]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>res();sc.onerror=()=>{delete libLoading[src];rej(new Error('could not load '+src));};document.head.appendChild(sc);});
+    return libLoading[src];
+  }
+  function b64u(bytes){let t='';for(let i=0;i<bytes.length;i++)t+=String.fromCharCode(bytes[i]);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+  function unb64u(str){const t=atob(str.replace(/-/g,'+').replace(/_/g,'/'));const a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a;}
+  async function packText(text){
+    const raw=new TextEncoder().encode(text);
+    if(window.CompressionStream){
+      try{const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());if(z.length<raw.length)return 'z'+b64u(z);}catch(e){}
+    }
+    return 't'+b64u(raw);
+  }
+  async function unpackText(packed){
+    const kind=packed.charAt(0),bytes=unb64u(packed.slice(1));
+    if(kind==='t')return new TextDecoder().decode(bytes);
+    if(kind==='z'){
+      if(!window.DecompressionStream)throw new Error('old');
+      return new TextDecoder().decode(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+    throw new Error('unknown');
+  }
+  function appUrl(){return location.origin+location.pathname.replace(/index\.html$/,'');}
+  function packedFrom(str){const m=String(str).match(/[#&?]l=([A-Za-z0-9_-]+)/);return m?m[1]:null;}
+  async function shareAsQr(){
+    document.getElementById('shareBg').classList.remove('open');
+    const box=document.getElementById('qrBox'),note=document.getElementById('qrNote');
+    try{
+      await loadLib('vendor/qrcode.js');
+      const url=await updateUrl(1900);
+      if(!url)throw new Error('long');
+      const qr=qrcode(0,'L');qr.addData(url,'Byte');qr.make();
+      const n=qr.getModuleCount(),q=4;let d='';
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))d+='M'+(c+q)+' '+(r+q)+'h1v1h-1z';
+      box.innerHTML='<svg viewBox="0 0 '+(n+2*q)+' '+(n+2*q)+'" shape-rendering="crispEdges" role="img" aria-label="QR code for this list"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+      note.textContent='They scan it with Add a list → Scan a QR code in their Aisle, or with their phone’s camera.';
+    }catch(e){
+      box.innerHTML='';
+      note.textContent=(e&&e.message==='long')?'This list is too long for one QR code. Use Send an update instead.':'Could not make the code. Use Send an update instead.';
+    }
+    document.getElementById('qrBg').classList.add('open');
+  }
+
+  // ---- receiving: from the in-app scanner, or from a link the phone's camera opened ----
+  let recvText='';
+  function isStandalone(){return navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}
+  function intoReview(text){pasteOrigin='entry';document.getElementById('pText').value=text;toPasteReview();}
+  function openReceived(text){
+    recvText=text;const rows=parseList(text);
+    document.getElementById('rvSum').textContent=previewText(rows).replace(' found','');
+    document.getElementById('rvText').textContent=text.replace(/^\u{1F6D2}\s*Aisle list\n?/u,'');
+    document.getElementById('rvNote').textContent=isStandalone()?'':'This opened in the browser. If you use Aisle from your Home Screen, tap Copy the list, open Aisle there, and choose Add a list → Paste from clipboard.';
+    document.getElementById('recvBg').classList.add('open');
+  }
+  function recvAdd(){document.getElementById('recvBg').classList.remove('open');intoReview(recvText);}
+  async function recvCopy(){try{await navigator.clipboard.writeText(recvText);flash('List copied');}catch(e){flash('Could not copy. Select the text above and copy it.');}}
+  // anything that arrives packed (a link, a scanned code, a pasted link) comes through here
+  async function receivePacked(packed,via){
+    try{
+      const text=await unpackText(packed);
+      if(text.charAt(0)==='{'){
+        const pl=JSON.parse(text);
+        if(pl&&pl.v===2&&Array.isArray(pl.shops)&&pl.shops.length){openSync(pl,packed);return true;}
+        flash('That update has nothing in it');return false;
+      }
+      if(!parseList(text).length){flash('That link has no list in it');return false;}
+      if(via==='link')openReceived(text);else intoReview(text);
+      return true;
+    }catch(e){flash(e&&e.message==='old'?'This phone cannot read that code. Ask for the list as plain text.':'That could not be read');return false;}
+  }
+  async function handleIncomingHash(){
+    const packed=packedFrom(location.hash);if(!packed)return;
+    try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    receivePacked(packed,'link');
+  }
+
+  // ---- bring one shop up to date from another phone: for each item, the later change wins ----
+  function mergeShop(st,rs,dry){
+    const c={add:0,bought:0,back:0,upd:0,rem:0},byName={},gone=st.gone||{};
+    st.items.forEach(i=>{byName[i.n.toLowerCase()]=i;});
+    (rs.items||[]).forEach(r=>{
+      const k=String(r.n).toLowerCase(),l=byName[k],rm=r.m||0;
+      if(!l){
+        if(r.d)return;                                           // bought over there, and not on this list: nothing to do
+        if(gone[k]&&gone[k].t>=rm)return;                        // removed here after their last change
+        c.add++;if(!dry)st.items.unshift({n:r.n,q:r.q||1,note:r.note||'',proj:r.proj||'',d:false,m:rm});
+        return;
+      }
+      if(rm<=(l.m||0))return;                                    // this phone has the later change
+      const nowD=!!r.d,wasD=!!l.d,changed=(l.q!==(r.q||1))||((l.note||'')!==(r.note||''))||((l.proj||'')!==(r.proj||''));
+      if(nowD&&!wasD)c.bought++;else if(!nowD&&wasD)c.back++;else if(changed)c.upd++;
+      if(!dry){l.q=r.q||1;l.note=r.note||'';l.proj=r.proj||'';l.d=nowD;l.m=rm;}
+    });
+    (rs.gone||[]).forEach(g=>{
+      const k=String(g.n).toLowerCase(),l=byName[k];
+      if(l&&g.t>(l.m||0)){c.rem++;if(!dry){st.items.splice(st.items.indexOf(l),1);st.gone=st.gone||{};st.gone[k]={n:l.n,t:g.t,proj:l.proj||''};}}
+    });
+    return c;
+  }
+  function mergeWords(c){
+    const out=[];
+    if(c.add)out.push(c.add+' new');if(c.bought)out.push(c.bought+' bought');if(c.back)out.push(c.back+' back on the list');
+    if(c.upd)out.push(c.upd+' changed');if(c.rem)out.push(c.rem+' removed');
+    return out.length?out.join(', '):'Nothing new';
+  }
+  let syncIn=null;
+  function openSync(payload,packed){
+    syncIn={payload:payload,packed:packed};
+    document.getElementById('syWhen').textContent=(payload.proj?'Project “'+payload.proj+'”. ':'')+'Sent '+timeAgo(payload.t)+'. Only what is listed here is touched; your other shops stay as they are.';
+    const el=document.getElementById('syList');el.innerHTML='';
+    payload.shops.forEach((rs,i)=>{
+      const key=findStoreByName(rs.name),row=document.createElement('div');row.className='syrow';
+      if(key){
+        const st=data.stores[key],c=mergeShop(st,rs,true);
+        row.innerHTML='<div class="sn">'+esc(st.name)+'</div><div class="ss">'+mergeWords(c)+((rs.sections&&!(st.sections||[]).length)?' · shop map included':'')+'</div>';
+      }else{
+        const n=(rs.items||[]).filter(x=>!x.d).length;
+        row.innerHTML='<div class="sn">'+esc(rs.name)+'</div><div class="ss">This is not one of your shops. '+n+(n===1?' item':' items')+' to buy there'+(rs.sections?', with its shop map':'')+'.</div>'+
+          '<select data-i="'+i+'" class="need"><option value="">Choose what to do…</option><option value="new">Create the shop “'+esc(rs.name)+'”</option>'+
+          Object.keys(data.stores).map(k=>'<option value="k:'+k+'">Put the items in '+esc(data.stores[k].name)+'</option>').join('')+'<option value="skip">Leave this shop out</option></select>';
+        row.querySelector('select').onchange=e=>e.target.classList.toggle('need',!e.target.value);
+      }
+      el.appendChild(row);
+    });
+    const web=!isStandalone();
+    document.getElementById('syCopy').style.display=web?'':'none';
+    document.getElementById('syNote').textContent=web?'This opened in the browser. If you use Aisle from your Home Screen, tap Copy the link, open Aisle there, and choose Add a list → Paste from clipboard.':'';
+    document.getElementById('syncBg').classList.add('open');
+  }
+  async function syncCopy(){
+    try{await navigator.clipboard.writeText(appUrl()+'#l='+syncIn.packed);flash('Link copied');}catch(e){flash('Could not copy the link here');}
+  }
+  function applySync(){
+    if(!syncIn)return;
+    const pl=syncIn.payload,choice={};let missing=null;
+    document.querySelectorAll('#syList select').forEach(sel=>{choice[sel.dataset.i]=sel.value;if(!sel.value&&!missing)missing=pl.shops[+sel.dataset.i].name;});
+    if(missing){flash('Choose what to do with “'+missing+'”');return;}
+    const before=JSON.stringify(data),tot={add:0,bought:0,back:0,upd:0,rem:0},touched=[];
+    pl.shops.forEach((rs,i)=>{
+      let key=findStoreByName(rs.name);
+      if(!key){
+        const ch=choice[i];if(ch==='skip'||!ch)return;
+        if(ch==='new'){key=slug(rs.name);data.stores[key]={name:rs.name,items:[],freq:[],hist:{}};}else key=ch.slice(2);
+      }
+      const st=data.stores[key];if(!st)return;
+      const c=mergeShop(st,rs,false);for(const f in tot)tot[f]+=c[f];touched.push(key);
+      if(rs.sections&&!(st.sections||[]).length){st.sections=rs.sections;st.secOf=Object.assign({},rs.secOf||{},st.secOf||{});if(rs.plan&&!planOf(st))st.plan=rs.plan;}
+      if(rs.loc&&!st.loc)st.loc={lat:rs.loc.lat,lng:rs.loc.lng,acc:0};
+      st.items.forEach(it=>{if(it.proj&&!data.projects.some(pr=>pr.name===it.proj))data.projects.push({name:it.proj,color:(pl.projs&&pl.projs[it.proj])||projColors[data.projects.length%projColors.length]});});
+    });
+    if(pl.proj&&touched.length&&!data.projects.some(pr=>pr.name===pl.proj))data.projects.push({name:pl.proj,color:(pl.projs&&pl.projs[pl.proj])||projColors[data.projects.length%projColors.length]});
+    saveQuiet();syncIn=null;
+    document.getElementById('syncBg').classList.remove('open');
+    if(pl.proj&&data.projects.some(pr=>pr.name===pl.proj))openProj(pl.proj);else if(touched.length===1)openStore(touched[0]);else go('stores');
+    flashUndo(touched.length?'Updated: '+mergeWords(tot).toLowerCase():'Nothing was changed',()=>{data=JSON.parse(before);saveQuiet();applyTheme();go('entry');});
+  }
+
+  let scanStream=null,scanTimer=null,scanBusy=false;
+  async function openScan(){
+    document.getElementById('pasteBg').classList.remove('open');
+    const note=document.getElementById('scanNote');note.textContent='Starting the camera…';
+    document.getElementById('scanBg').classList.add('open');
+    try{
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
+      await loadLib('vendor/jsQR.js');
+      scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+      if(!document.getElementById('scanBg').classList.contains('open')){stopScan();return;}
+      const v=document.getElementById('scanVideo');v.srcObject=scanStream;try{await v.play();}catch(e){}
+      note.textContent='Point the camera at the code on the other phone.';
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+      scanTimer=setInterval(async()=>{
+        if(scanBusy||!v.videoWidth)return;
+        const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));canvas.width=Math.round(v.videoWidth*sc);canvas.height=Math.round(v.videoHeight*sc);
+        ctx.drawImage(v,0,0,canvas.width,canvas.height);
+        const img=ctx.getImageData(0,0,canvas.width,canvas.height),hit=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+        if(!hit||!hit.data)return;
+        scanBusy=true;
+        try{
+          const packed=packedFrom(hit.data);
+          if(packed){closeScan();await receivePacked(packed,'scan');}
+          else if(/aisle list/i.test(hit.data)&&parseList(hit.data).length){closeScan();intoReview(hit.data);}
+          else note.textContent='That code is not an Aisle list. Try the code on the other phone.';
+        }catch(e){note.textContent='That code could not be read. Ask for the list as a message.';}
+        scanBusy=false;
+      },250);
+    }catch(e){
+      stopScan();
+      note.textContent=(e&&e.name==='NotAllowedError')?'The camera is blocked for this app. Allow it in your phone settings, or scan the code with your phone’s Camera app.'
+        :'The camera could not start here. Scan the code with your phone’s Camera app instead.';
+    }
+  }
+  function stopScan(){
+    if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
+    if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}
+    const v=document.getElementById('scanVideo');if(v)v.srcObject=null;scanBusy=false;
+  }
+  function closeScan(){stopScan();document.getElementById('scanBg').classList.remove('open');}
 
   // ================= LOCATION =================
   // The phone only shares its position while the app is open. Nothing is sent anywhere: distances are worked out on the phone.
@@ -1588,7 +1998,7 @@
   // ================= UPDATE ON REQUEST =================
   // The saved copy of the app never changes by itself. Tapping "Check for update" asks the server for
   // version.json, and only if it names a newer version are the files downloaded and swapped in.
-  const APP_VERSION='1.5.0';
+  const APP_VERSION='1.6.0';
   const APP_CACHE='aisle-app';
   function setVer(msg){const e=document.getElementById('verStatus');if(e)e.textContent=msg;}
   let updating=false;
@@ -1615,10 +2025,15 @@
     }catch(e){setVer('Version '+APP_VERSION+'. Could not check right now. The app keeps working as it is.');updating=false;}
   }
 
-  function openMore(){updateBackupNote();updateLocStatus();applyTheme();if(!updating)setVer('Version '+APP_VERSION+'.');document.getElementById('moreBg').classList.add('open');}
+  function toggleLocMore(show){
+    const pn=document.getElementById('locPanel'),open=(typeof show==='boolean')?show:pn.style.display==='none';
+    pn.style.display=open?'':'none';document.getElementById('locArrow').innerHTML=open?'&#9652;':'&#9662;';
+  }
+  function openMore(){toggleLocMore(false);updateBackupNote();updateLocStatus();applyTheme();if(!updating)setVer('Version '+APP_VERSION+'.');document.getElementById('moreBg').classList.add('open');}
   function updateLocStatus(){
     const st=document.getElementById('locStatus'),tg=document.getElementById('locToggle');if(!st||!tg)return;
     const on=wantLoc();tg.textContent=on?'Turn off location':'Turn on location';
+    document.getElementById('locSum').textContent=on?'On \u00b7 arrived within '+atRadius()+' m':'Off';
     document.querySelectorAll('#radSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.r===atRadius()));
     const n=Object.keys(data.stores).filter(k=>data.stores[k].loc).length;
     let msg;
@@ -1635,7 +2050,7 @@
     if(wantLoc())locate();else{here=null;locState='idle';refreshLocUI();}
   }
 
-  document.querySelectorAll('.sheet-bg').forEach(bg=>bg.onclick=(e)=>{if(e.target===bg)bg.classList.remove('open');});
+  document.querySelectorAll('.sheet-bg').forEach(bg=>bg.onclick=(e)=>{if(e.target===bg){bg.classList.remove('open');if(bg.id==='scanBg')stopScan();}});
 
   function go(id){
     if(id!=='stores'&&reorderStores){reorderStores=false;const b=document.getElementById('reorderStoresBtn');if(b){b.classList.remove('on');b.textContent='Reorder';}}
@@ -1654,6 +2069,8 @@
   if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
 
   load();applyTheme();go('entry');
+  handleIncomingHash();window.addEventListener('hashchange',handleIncomingHash);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&scanStream)closeScan();});
   try{const nv=localStorage.getItem('aisle_just_updated');if(nv){localStorage.removeItem('aisle_just_updated');flash('Updated to version '+nv);}}catch(e){}
   // ask where you are when the app opens, and again when you come back to it after a while
   if(wantLoc())locate();

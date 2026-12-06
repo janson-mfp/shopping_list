@@ -13,7 +13,7 @@ It is a web app that installs to the phone's Home Screen and works with no inter
 | `version.json` | The current version number and the list of files that make up the app. Read only when "Check for update" is tapped |
 | `manifest.webmanifest` | Name, colours and icons used when installing |
 | `icons/` | Home Screen icons |
-| `vendor/` | Leaflet, the map library used by the location picker (BSD licence, file included) |
+| `vendor/` | Leaflet for the location picker (BSD), qrcode-generator for making QR codes (MIT, notice in the file) and jsQR for reading them (Apache 2.0). Licence files included |
 | `fonts/` | Inter and Fraunces, stored locally so nothing loads from the internet (SIL Open Font License, licence files included) |
 
 ## Put it online with GitHub Pages
@@ -67,19 +67,35 @@ A shop with aisles can also have a drawn plan: gear on the shop, then **Floor pl
 - **Where you are** is taken from the last thing you ticked off, or the entrance at the start of a trip. The phone does not sense your position indoors.
 - Tap any aisle on the map to see its items. Items with no aisle, or in an aisle that is not drawn, stay in the list and are counted under the map.
 
-## Shop settings, undo
+## Shop settings, bought items, history, undo
 
-- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its location, delete.
-- Ticking off, deleting an item and starting a new trip show **Undo** for a few seconds.
+- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its floor plan, its location, delete.
+- **Bought items fold away.** Ticked items collapse into one line, "3 in the cart". Open it to see them, **Remove bought items**, or **Put all back on the list** for the next trip. A project works the same way.
+- **History.** Everything ticked off is remembered. **Bought here before** in a shop shows that shop's history, and **Recently bought** on the Shops screen shows all of it. The **+** on a row puts the item back on its shop's list.
+- Ticking off, deleting an item, removing bought items and putting them back show **Undo** for a few seconds.
+- In the app's **Settings**, the location options are folded under one button.
 
 ## Sharing a list
 
-There is no server, so lists do not sync live. Instead:
+There is no server, so nothing syncs by itself. Two phones bring each other up to date by sending updates, in either direction. In a shop or project, tap **Send this list** / **Send this project**:
 
-1. In a shop or project, tap **Send this list** / **Send this project** and send the text in any message app.
-2. The other person copies the message and taps **Paste a list from a message** in their Aisle.
+- **Send an update (AirDrop, Messages…).** A link with the list packed inside it, handed to the phone's share sheet. For someone who also uses Aisle.
+- **Show a QR code.** The same update for someone next to you. They scan it with **Add a list → Scan a QR code**, or with their phone's camera.
+- **Send as plain text.** Readable by anyone. On the other side it only adds the items that are left to buy.
 
-Shops and the project named in the message are created if they are missing. Pasting an updated list again only adds what is new.
+**What an update does**
+
+- It covers only the shop (or the project's items) you sent. Nothing else on the other phone is touched.
+- The other phone sees a summary first, for example "Willys: 1 new, 1 bought, 1 changed, 1 removed", and then taps **Update my lists**.
+- If the shop does not exist there, the app asks: create it, put the items in an existing shop, or leave it out. A new shop also gets the sender's aisles, floor plan and location.
+- For each item the later change wins. Every item remembers when it last changed, and removed items are remembered for 60 days, so an old update cannot undo newer changes.
+- **Undo** is offered after an update.
+
+**Browser and Home Screen**
+
+A link opens in the browser, which keeps its lists separately from an Aisle on the Home Screen. The page says so and offers **Copy the link**; pasting that link into **Add a list** in the Home Screen app opens the same update there.
+
+Plain text that names a shop the phone does not have asks before creating it.
 
 ## Appearance
 
