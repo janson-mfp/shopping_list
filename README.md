@@ -46,6 +46,32 @@ The app asks where you are when it opens. Nothing is sent anywhere: distances ar
 - A web app only gets your position while it is open, so it cannot pop up by itself when you arrive.
 - Turn it off under **Settings** (the gear on the start screen).
 
+## Shop map (aisles)
+
+A shop's map is a list of its aisles in the order you walk past them. It is made by you, once per shop: open the shop, tap the gear, then **Aisles**.
+
+- **Make it.** Add aisles as you walk through, or tap **Start with a typical supermarket** and move them into the right order with the arrows.
+- **What you get.** The shop's list is grouped by aisle in walking order, and a bar at the top shows the next aisle and how many items are there.
+- **Where items go.** For the typical-supermarket aisles the app makes a first guess (English and Swedish words). Anything else shows under "Not placed yet" with an **Aisle?** button. Each placement is remembered for that shop.
+- **If the shop rearranges.** Move the aisles on the map. Items follow.
+- **Without a map** the list still learns: it remembers the order you tick things off and sorts the list that way. **Reorder** sets it by hand.
+
+The phone cannot tell which aisle you are standing in, since GPS is not accurate enough indoors. "Next aisle" follows what you have ticked off.
+
+## Floor plan
+
+A shop with aisles can also have a drawn plan: gear on the shop, then **Floor plan**.
+
+- **Draw it.** Pick Entrance, Checkout or an aisle, then tap or drag on the grid. Leave the walkways empty. Three grid sizes.
+- **Shop with it.** The **Map** button on the shop's list opens the plan with a dotted route from where you are, past every aisle that still has items (in the aisles' walking order), to the checkout. The route stays on the walkways. The next aisle is highlighted and its items are listed under the map, ready to tick off.
+- **Where you are** is taken from the last thing you ticked off, or the entrance at the start of a trip. The phone does not sense your position indoors.
+- Tap any aisle on the map to see its items. Items with no aisle, or in an aisle that is not drawn, stay in the list and are counted under the map.
+
+## Shop settings, undo
+
+- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its location, delete.
+- Ticking off, deleting an item and starting a new trip show **Undo** for a few seconds.
+
 ## Sharing a list
 
 There is no server, so lists do not sync live. Instead:

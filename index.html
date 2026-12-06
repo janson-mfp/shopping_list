@@ -191,6 +191,37 @@
   .gear{position:relative;flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px;}
   .gear:active{background:var(--press);}
   .gear.due::after{content:"";position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--amber);border:2px solid var(--paper);}
+  #toast{display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 40px);}
+  .updown.h{flex-direction:row;}
+  #toastUndo{display:none;flex:0 0 auto;border:none;background:none;color:inherit;font-family:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;padding:4px 2px;cursor:pointer;}
+  #toast.undo{pointer-events:auto;}
+  #toast.undo #toastUndo{display:block;}
+  .aislechip{flex:0 0 auto;align-self:center;border:1px dashed var(--box);background:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;border-radius:12px;padding:6px 10px;cursor:pointer;}
+  .sechdr{padding:16px 20px 4px;display:flex;align-items:center;justify-content:space-between;}
+  .sechdr .sname{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--muted);display:flex;align-items:center;}
+  .sechdr .scount{font-size:12px;color:var(--faint);font-weight:600;}
+  .sechdr .stop{width:20px;height:20px;font-size:11px;letter-spacing:0;}
+  .nextbar{margin:12px 20px 0;padding:12px 14px;border-radius:12px;background:var(--spruce-soft);color:var(--spruce-text);font-size:14.5px;font-weight:600;line-height:1.4;}
+  .nextbar small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px;}
+  .row .prx{flex:0 0 auto;border:none;background:none;color:var(--muted);font-size:22px;cursor:pointer;padding:0 0 0 4px;}
+  .nextbar{display:flex;align-items:center;gap:10px;}
+  .nextbar .nb-t{flex:1;min-width:0;}
+  .nextbar .modebtn{background:var(--spruce);color:#fff;}
+  .planbar{display:flex;gap:8px;overflow-x:auto;padding:12px 20px;border-bottom:1px solid var(--line);}
+  .planbar::-webkit-scrollbar{display:none;}
+  .ptool{flex:0 0 auto;font-family:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;}
+  .ptool.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .plangrid{display:grid;gap:2px;margin:12px 20px 16px;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .pcell{aspect-ratio:1;border-radius:5px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);}
+  .pcell.a{background:var(--spruce-soft);border-color:transparent;color:var(--spruce-text);}
+  .pcell.io{background:var(--amber-soft);border-color:transparent;color:var(--amber-text);}
+  .planmap{display:block;width:calc(100% - 40px);max-height:46vh;margin:14px 20px 0;}
+  .planmap text{font-family:'Inter',-apple-system,sans-serif;font-weight:600;}
+  .planmap [data-sec]{cursor:pointer;}
+  .planhd{padding:16px 20px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .planhd .pt{font-family:'Fraunces','Iowan Old Style','Palatino',Georgia,serif;font-size:19px;font-weight:600;}
+  .planhd .ps{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .textbtn{width:100%;padding:12px;border:none;background:none;color:var(--danger);font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;}
 </style>
 </head>
 <body>
@@ -244,16 +275,14 @@
   <div class="screen" id="storeDetail">
     <header class="bar">
       <div class="hleft"><button class="back" onclick="go('stores')">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">At the shop</div><h1 id="sdTitle">Willys</h1></div>
-      <button class="modebtn" id="reorderItemsBtn" onclick="toggleReorderItems()">Reorder</button>
+      <div style="display:flex;gap:8px;align-items:center"><button class="modebtn" id="reorderItemsBtn" onclick="toggleReorderItems()">Reorder</button><button class="addbtn" id="shopGear" onclick="openShopSheet()" aria-label="Shop settings" style="font-size:17px">&#9881;&#65038;</button></div>
     </header>
     <div class="addrow"><input id="newItem" placeholder="Add an item&#8230;" onkeydown="if(event.key==='Enter')addItem()"><button onclick="addItem()">Add</button><button class="pastebtn" onclick="openQuickPaste()">Paste</button></div>
     <div class="items" id="sdItems"></div>
     <div class="freq" id="freqWrap"><h3>Frequently bought here</h3><div class="chips" id="freqChips"></div></div>
     <div class="footbar">
       <button class="reset" onclick="sendShop()">Send this list</button>
-      <button class="reset" id="locBtn" onclick="openLocSheet()">&#128205; Set location</button>
       <button class="reset" onclick="resetStore()">Start a new trip &#8212; uncheck all</button>
-      <button class="delbtn" onclick="deleteStore()">Delete this shop</button>
     </div>
   </div>
 
@@ -275,6 +304,7 @@
       <div class="field"><label>Note</label><input id="eNote" placeholder="e.g. the oat one, M6 not M8"></div>
       <div class="field"><label>Project</label><select id="eProj"><option value="">None</option></select></div>
       <div class="field"><label>Shop</label><select id="eShop"></select></div>
+      <div class="field" id="eSecWrap"><label>Aisle</label><select id="eSec"></select></div>
       <button class="save" onclick="saveItem()">Save</button>
       <button class="link-del" onclick="deleteItem()">Delete item</button>
     </div>
@@ -397,7 +427,50 @@
     <div class="mapwrap"><div id="map"></div><div class="mappin"></div><div class="mapnote" id="mapNote"></div></div>
     <div class="footbar"><button class="reset" onclick="mapToMe()">Go to my position</button><button class="usebtn" onclick="useMapSpot()">Use this spot</button></div>
   </div>
-  <div id="toast"></div>
+  <div class="sheet-bg" id="shopBg">
+    <div class="sheet"><h2>Shop settings</h2>
+      <div class="field"><label>Name</label>
+        <div style="display:flex;gap:10px"><input id="shName" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter')renameShop()"><button class="tool" style="flex:0 0 auto;padding:0 18px" onclick="renameShop()">Save</button></div></div>
+      <button class="tool wide" id="mapBtn" onclick="openShopMap()">Aisles</button>
+      <button class="tool wide" id="planBtn" onclick="openPlan()">Floor plan</button>
+      <button class="tool wide" id="locBtn" onclick="openLocSheet()">&#128205; Set location</button>
+      <button class="link-del" onclick="deleteStore()">Delete this shop</button>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="aisleBg">
+    <div class="sheet"><h2>Which aisle?</h2>
+      <div class="pvw" style="margin:0 0 12px">Where do you find <b id="apFor"></b> in this shop? The app remembers it.</div>
+      <div id="apList"></div>
+      <button class="link-del" style="color:var(--muted)" onclick="setAisle('')">No aisle</button>
+    </div>
+  </div>
+
+  <div class="screen" id="shopMap">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="closeShopMap()">&#8249; Back to list</button><div class="eyebrow" style="margin-top:4px">Aisles in walking order</div><h1 id="smTitle">Shop</h1></div>
+    </header>
+    <div class="addrow"><input id="newSec" placeholder="Add an aisle or section&#8230;" onkeydown="if(event.key==='Enter')addSection()"><button onclick="addSection()">Add</button></div>
+    <div id="smList"></div>
+    <div id="smEmpty"></div>
+    <div class="hint">List the aisles in the order you walk past them. Your list is then sorted that way and shows the next aisle. If the shop rearranges, move them here.</div>
+  </div>
+  <div class="screen" id="planEdit">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="closePlanEdit()">&#8249; Done</button><div class="eyebrow" style="margin-top:4px">Draw the floor plan</div><h1 id="peTitle">Shop</h1></div>
+    </header>
+    <div id="peBody"></div>
+  </div>
+
+  <div class="screen" id="planView">
+    <header class="bar">
+      <div class="hleft"><button class="back" onclick="closePlanView()">&#8249; Back to list</button><div class="eyebrow" style="margin-top:4px">Map</div><h1 id="pvTitle">Shop</h1></div>
+      <button class="modebtn" onclick="openPlanEdit()">Edit plan</button>
+    </header>
+    <div id="pvMap"></div>
+    <div id="pvPanel"></div>
+  </div>
+  <div id="toast"><span id="toastMsg"></span><button id="toastUndo" onclick="doUndo()">Undo</button></div>
 </div>
 <script>
   const STORAGE_KEY='aisle_data_v1';
@@ -562,11 +635,29 @@
   function openStore(key){currentStore=key;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
   function renderStoreItems(){
     const s=data.stores[currentStore];const el=document.getElementById('sdItems');el.innerHTML='';updateLocBtn();
-    const active=s.items.filter(i=>!i.d),done=s.items.filter(i=>i.d);
+    const active=sortedActive(s,s.items.filter(i=>!i.d)),done=s.items.filter(i=>i.d);
+    const secs=s.sections||[];
     if(s.items.length&&active.length===0){
       el.innerHTML='<div class="celebrate"><div class="big">&#127881;</div><div class="ct">All done at '+esc(s.name)+'</div><div class="cs">Everything on this list is in the cart.</div></div>';
-    }else{
+    }else if(!secs.length){
       active.forEach(it=>el.appendChild(itemRow(it,'store')));
+    }else{
+      // grouped by aisle, in the order the aisles are walked; items with no aisle yet come first
+      const groups=[];
+      active.forEach(it=>{const id=secFor(s,it.n)||'';let g=groups.find(x=>x.id===id);if(!g){g={id:id,items:[]};groups.push(g);}g.items.push(it);});
+      const placed=groups.filter(g=>g.id),nm=id=>secs.find(x=>x.id===id).name;
+      if(placed.length){
+        const nx=placed[0];
+        el.insertAdjacentHTML('beforeend','<div class="nextbar"><div class="nb-t">Next aisle: '+esc(nm(nx.id))+' · '+nx.items.length+(nx.items.length===1?' item':' items')+
+          (placed.length>1?'<small>Then '+placed.slice(1,4).map(g=>esc(nm(g.id))).join(' → ')+(placed.length>4?' …':'')+'</small>':'<small>Last aisle in this shop</small>')+'</div>'+(planHasBlocks(s)?'<button class="modebtn" onclick="openPlanView()">Map</button>':'')+'</div>');
+      }
+      groups.forEach(g=>{
+        const h=document.createElement('div');h.className='sechdr';
+        const idx=secs.findIndex(x=>x.id===g.id);
+        h.innerHTML=g.id?'<span class="sname"><span class="stop">'+(idx+1)+'</span>'+esc(secs[idx].name)+'</span><span class="scount">'+g.items.length+'</span>'
+                        :'<span class="sname">Not placed yet</span><span class="scount">tap Aisle? to place</span>';
+        el.appendChild(h);g.items.forEach(it=>el.appendChild(itemRow(it,'store')));
+      });
     }
     if(done.length){const d=document.createElement('div');d.className='divider';d.textContent='In the cart';el.appendChild(d);done.forEach(it=>el.appendChild(itemRow(it,'store')));}
     const chips=document.getElementById('freqChips');chips.innerHTML='';
@@ -610,7 +701,7 @@
       const h=document.createElement('div');h.className='grouphdr';
       h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?legText(leg[g.key])+' · ':'')+g.open+' left</span>';
       el.appendChild(h);
-      g.items.filter(i=>!i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
+      sortedActive(data.stores[g.key],g.items.filter(i=>!i.d)).forEach(it=>el.appendChild(itemRow(it,'proj')));
       g.items.filter(i=>i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
     });
   }
@@ -621,19 +712,95 @@
     const tagHtml=(context==='store'&&it.proj)?'<span class="tag" style="color:'+projColor(it.proj)+';background:'+projColor(it.proj)+'1e"><span class="tdot" style="background:'+projColor(it.proj)+'"></span>'+esc(it.proj)+'</span>':'';
     const noteHtml=it.note?'<div class="note">'+esc(it.note)+'</div>':'';
     row.innerHTML='<span class="box"></span><div class="bodyc"><div class="line1"><span class="label">'+esc(it.n)+'</span>'+qtyHtml+tagHtml+'</div>'+noteHtml+'</div>';
-    if(context==='store'&&!it.d&&reorderItems){
-      const arr=data.stores[currentStore].items.filter(x=>!x.d);
-      const pos=arr.indexOf(it);
-      const ud=document.createElement('div');ud.className='updown';
-      ud.innerHTML='<button '+(pos===0?'disabled':'')+' data-dir="-1">&#9650;</button><button '+(pos===arr.length-1?'disabled':'')+' data-dir="1">&#9660;</button>';
-      ud.querySelectorAll('button').forEach(b=>b.onclick=(e)=>{e.stopPropagation();moveItem(it,parseInt(b.dataset.dir));});
-      row.appendChild(ud);
+    if(context==='store'&&!it.d){
+      const st=data.stores[currentStore],sec=x=>secFor(st,x.n)||'';
+      if(reorderItems){
+        const grp=sortedActive(st,st.items.filter(x=>!x.d)).filter(x=>sec(x)===sec(it));
+        const pos=grp.indexOf(it);
+        const ud=document.createElement('div');ud.className='updown';
+        ud.innerHTML='<button '+(pos===0?'disabled':'')+' data-dir="-1">&#9650;</button><button '+(pos===grp.length-1?'disabled':'')+' data-dir="1">&#9660;</button>';
+        ud.querySelectorAll('button').forEach(b=>b.onclick=(e)=>{e.stopPropagation();moveItem(it,parseInt(b.dataset.dir));});
+        row.appendChild(ud);
+      }else if((st.sections||[]).length&&!sec(it)){
+        const c=document.createElement('button');c.className='aislechip';c.textContent='Aisle?';
+        c.onclick=(e)=>{e.stopPropagation();openAislePicker(it);};
+        row.appendChild(c);
+      }
     }
-    row.querySelector('.box').onclick=(e)=>{e.stopPropagation();it.d=!it.d;
-      if(it.d)logHistory(it.n, context==='store'?data.stores[currentStore].name:findStoreName(it));
-      save();context==='store'?renderStoreItems():renderProjItems();};
+    row.querySelector('.box').onclick=(e)=>{e.stopPropagation();
+      const key=context==='store'?currentStore:findStoreKey(it),st=data.stores[key];
+      if(it.d){it.d=false;save();rerenderActive();return;}
+      const snap={rank:Object.assign({},st.rank||{}),lastTick:st.lastTick?Object.assign({},st.lastTick):null};
+      it.d=true;learnTick(st,it);logHistory(it.n,st.name);save();rerenderActive();
+      flashUndo(it.n+' is in the cart',()=>{
+        it.d=false;st.rank=snap.rank;st.lastTick=snap.lastTick;
+        const h=data.history;if(h&&h[0]&&h[0].n===it.n&&Date.now()-h[0].t<15000)h.shift();
+        save();rerenderActive();
+      });
+    };
     row.querySelector('.bodyc').onclick=()=>openEdit(it,context);
     return row;
+  }
+  function rerenderActive(){
+    const a=document.querySelector('.screen.active');const id=a?a.id:'';
+    if(id==='storeDetail'&&data.stores[currentStore])renderStoreItems();
+    else if(id==='projDetail')renderProjItems();
+    else if(id==='stores')renderStores();
+    else if(id==='projects')renderProjects();
+    else if(id==='planView'&&data.stores[currentStore])renderPlanView();
+  }
+
+  // ---- the order of a shop's list: aisle first (if the shop has a map), then the order you usually pick things up ----
+  // rank is learned: when B is ticked right after A, B is moved to just after A. Reorder mode sets it by hand.
+  function learnTick(st,it){
+    const n=it.n.toLowerCase(),now=Date.now();st.rank=st.rank||{};
+    const lt=st.lastTick;
+    if(lt&&lt.n!==n&&now-lt.t<45*60000){
+      if(st.rank[lt.n]===undefined)st.rank[lt.n]=(st.rank[n]!==undefined?st.rank[n]-1:0);
+      const target=st.rank[lt.n]+1;
+      st.rank[n]=(st.rank[n]===undefined)?target:(st.rank[n]+target)/2;
+    }
+    st.lastTick={n:n,t:now};
+  }
+  const SEC_TEMPLATE=[['produce','Fruit & veg'],['bakery','Bread'],['dairy','Dairy & eggs'],['meat','Meat & fish'],['frozen','Frozen'],['pantry','Dry goods'],['drinks','Drinks'],['snacks','Snacks & sweets'],['household','Household']];
+  // first guess for where an item belongs (English and Swedish); only used for aisles made from the template, and only until you place the item yourself
+  const SEC_WORDS={
+    frozen:'frozen fryst frysta ice glass pizza',
+    drinks:'water vatten juice soda läsk beer öl wine vin cola drink dryck saft',
+    snacks:'chips candy godis chocolate choklad cookie kaka kakor nuts nötter dip popcorn snacks',
+    household:'toilet toalett paper papper soap tvål detergent tvättmedel diskmedel shampoo schampo toothpaste tandkräm bags påsar foil folie cleaner rengöring batteries batteri diaper blöjor sponge napkin servetter',
+    bakery:'bread bröd buns bullar baguette toast rolls frallor tortilla',
+    meat:'chicken kyckling beef pork fläsk mince färs sausage korv ham skinka bacon fish fisk salmon lax meat kött shrimp räkor',
+    dairy:'milk mjölk yogurt yoghurt cheese ost butter smör cream grädde egg ägg kvarg',
+    pantry:'pasta rice ris flour mjöl sugar socker salt oil olja cereal flingor beans bönor sauce sås spice krydda coffee kaffe tea oats havregryn jam sylt honey honung ketchup',
+    produce:'apple äpple banana banan tomato tomat potato potatis onion lök carrot morot cucumber gurka salad sallad lettuce lemon citron fruit frukt avocado avokado paprika garlic vitlök orange apelsin berries bär mushroom svamp'
+  };
+  const SEC_SUFFIX=['ost','vin','ris','lax','\u00e4gg','s\u00e5s','b\u00e4r','l\u00f6k','\u00f6l'];   // short Swedish words that end compounds, like pr\u00e4stost or r\u00f6dvin
+  const SEC_KEYS=Object.keys(SEC_WORDS).map(c=>[c,SEC_WORDS[c].split(' ')]);
+  function guessCat(name){
+    const words=String(name).toLowerCase().split(/[^a-zåäöé]+/).filter(Boolean);
+    for(const ck of SEC_KEYS){
+      if(words.some(w=>ck[1].some(k=>w===k||w===k+'s'||(k.length>=4&&w.indexOf(k)===0)||((k.length>=4||SEC_SUFFIX.indexOf(k)>-1)&&w.length>k.length+1&&w.slice(-k.length)===k))))return ck[0];
+    }
+    return null;
+  }
+  function secFor(st,name){
+    const secs=st.sections||[];if(!secs.length)return null;
+    const id=(st.secOf||{})[String(name).toLowerCase()];
+    if(id!==undefined)return (id&&secs.some(x=>x.id===id))?id:null;       // '' means you chose "No aisle"
+    const cat=guessCat(name);if(cat){const m=secs.find(x=>x.k===cat);if(m)return m.id;}
+    return null;
+  }
+  function sortedActive(st,items){
+    const secs=st.sections||[],rank=st.rank||{};
+    const si=it=>{if(!secs.length)return 0;const id=secFor(st,it.n);return id?secs.findIndex(x=>x.id===id):-1;};
+    return items.map((it,i)=>({it:it,i:i,sec:si(it),r:rank[it.n.toLowerCase()]})).sort((a,b)=>{
+      if(a.sec!==b.sec)return a.sec-b.sec;                 // not placed yet (-1) comes first
+      const au=a.r===undefined,bu=b.r===undefined;
+      if(au!==bu)return au?-1:1;                           // not learned yet: on top, where new items appear
+      if(!au&&a.r!==b.r)return a.r-b.r;
+      return a.i-b.i;
+    }).map(x=>x.it);
   }
   function findStoreName(it){for(const k in data.stores){if(data.stores[k].items.includes(it))return data.stores[k].name;}return '';}
   function findStoreKey(it){for(const k in data.stores){if(data.stores[k].items.includes(it))return k;}return null;}
@@ -645,19 +812,26 @@
     b.classList.toggle('on',reorderItems);b.textContent=reorderItems?'Done':'Reorder';
     renderStoreItems();}
   function moveItem(it,dir){
-    const all=data.stores[currentStore].items;
-    const act=all.filter(x=>!x.d);
-    const pos=act.indexOf(it);const target=act[pos+dir];
-    if(!target)return;
-    const i=all.indexOf(it),j=all.indexOf(target);
-    [all[i],all[j]]=[all[j],all[i]];
+    const st=data.stores[currentStore],sec=x=>secFor(st,x.n)||'';
+    const shown=sortedActive(st,st.items.filter(x=>!x.d));
+    const grp=shown.filter(x=>sec(x)===sec(it));
+    const target=grp[grp.indexOf(it)+dir];if(!target)return;
+    st.rank=st.rank||{};
+    shown.forEach((x,i)=>{st.rank[x.n.toLowerCase()]=i;});      // keep what is on screen, then swap the two
+    const a=it.n.toLowerCase(),b=target.n.toLowerCase();
+    const t=st.rank[a];st.rank[a]=st.rank[b];st.rank[b]=t;
     save();renderStoreItems();}
 
-
   function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-  let toastT=null;
-  function flash(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
-    clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600);}
+  let toastT=null,undoFn=null;
+  function showToast(msg,fn,ms){
+    const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;undoFn=fn||null;
+    t.classList.toggle('undo',!!fn);t.classList.add('show');
+    clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('show');t.classList.remove('undo');undoFn=null;},ms);
+  }
+  function flash(msg){showToast(msg,null,Math.max(1600,String(msg).length*55));}
+  function flashUndo(msg,fn){showToast(msg,fn,5000);}
+  function doUndo(){const f=undoFn;undoFn=null;clearTimeout(toastT);const t=document.getElementById('toast');t.classList.remove('show');t.classList.remove('undo');if(f)f();}
 
   function addItem(){const inp=document.getElementById('newItem');const v=inp.value.trim();if(!v)return;
     const s=data.stores[currentStore];
@@ -665,9 +839,13 @@
     s.items.unshift({n:v,q:1,note:"",proj:"",d:false});
     s.hist=s.hist||{};s.hist[v]=(s.hist[v]||0)+1;
     inp.value='';save();renderStoreItems();}
-  function resetStore(){const s=data.stores[currentStore];if(!s.items.some(i=>i.d)){flash('Nothing checked off yet');return;}
-    s.items.forEach(i=>i.d=false);save();renderStoreItems();flash('Fresh list ready');}
-  function deleteStore(){if(confirm('Delete '+data.stores[currentStore].name+' and its list?')){delete data.stores[currentStore];save();go('stores');}}
+  function resetStore(){
+    const s=data.stores[currentStore];const was=s.items.filter(i=>i.d);
+    if(!was.length){flash('Nothing checked off yet');return;}
+    const lt=s.lastTick;s.items.forEach(i=>i.d=false);s.lastTick=null;save();renderStoreItems();
+    flashUndo('Fresh list ready',()=>{was.forEach(i=>i.d=true);s.lastTick=lt||null;save();rerenderActive();});
+  }
+  function deleteStore(){if(confirm('Delete '+data.stores[currentStore].name+' and its list?')){closeShopSheet();delete data.stores[currentStore];save();go('stores');}}
   function deleteProj(){if(confirm('Delete project "'+currentProj+'"? Items stay in their shops, just untagged.')){
     for(const k in data.stores)data.stores[k].items.forEach(i=>{if(i.proj===currentProj)i.proj='';});
     data.projects=data.projects.filter(p=>p.name!==currentProj);save();go('projects');}}
@@ -678,19 +856,270 @@
     const home=findStoreKey(it);
     const shopSel=document.getElementById('eShop');
     shopSel.innerHTML=Object.keys(data.stores).map(k=>'<option value="'+k+'" '+(k===home?'selected':'')+'>'+esc(data.stores[k].name)+'</option>').join('');
+    const hs=data.stores[home],secs=(hs&&hs.sections)||[],cur=hs?(secFor(hs,it.n)||''):'';
+    document.getElementById('eSecWrap').style.display=secs.length?'':'none';
+    document.getElementById('eSec').innerHTML='<option value="">No aisle</option>'+secs.map((x,i)=>'<option value="'+x.id+'" '+(x.id===cur?'selected':'')+'>'+(i+1)+'. '+esc(x.name)+'</option>').join('');
     document.getElementById('sheetBg').classList.add('open');}
   function bump(n){editQty=Math.max(1,editQty+n);document.getElementById('eQty').textContent=editQty;}
-  function saveItem(){editKey.n=document.getElementById('eName').value.trim()||editKey.n;editKey.q=editQty;editKey.note=document.getElementById('eNote').value.trim();editKey.proj=document.getElementById('eProj').value;
+  function saveItem(){
+    const oldName=editKey.n.toLowerCase();
+    editKey.n=document.getElementById('eName').value.trim()||editKey.n;editKey.q=editQty;editKey.note=document.getElementById('eNote').value.trim();editKey.proj=document.getElementById('eProj').value;
     const targetKey=document.getElementById('eShop').value;
     const homeKey=findStoreKey(editKey);
     if(targetKey&&homeKey&&targetKey!==homeKey){
       const i=data.stores[homeKey].items.indexOf(editKey);
       if(i>-1){data.stores[homeKey].items.splice(i,1);data.stores[targetKey].items.unshift(editKey);flash('Moved to '+data.stores[targetKey].name);}
+    }else if(homeKey&&(data.stores[homeKey].sections||[]).length){
+      const hs=data.stores[homeKey],v=document.getElementById('eSec').value,n=editKey.n.toLowerCase();
+      hs.secOf=hs.secOf||{};
+      if(v!==(secFor(hs,editKey.n)||'')||n!==oldName)hs.secOf[n]=v;       // remember where this item is in this shop
     }
-    document.getElementById('sheetBg').classList.remove('open');save();editCtx==='store'?renderStoreItems():renderProjItems();}
-  function deleteItem(){if(!confirm('Delete "'+editKey.n+'"?'))return;
-    for(const k in data.stores){const i=data.stores[k].items.indexOf(editKey);if(i>-1){data.stores[k].items.splice(i,1);break;}}
-    document.getElementById('sheetBg').classList.remove('open');save();editCtx==='store'?renderStoreItems():renderProjItems();}
+    document.getElementById('sheetBg').classList.remove('open');save();rerenderActive();}
+  function deleteItem(){
+    const it=editKey;let key=null,idx=-1;
+    for(const k in data.stores){const i=data.stores[k].items.indexOf(it);if(i>-1){key=k;idx=i;data.stores[k].items.splice(i,1);break;}}
+    document.getElementById('sheetBg').classList.remove('open');save();rerenderActive();
+    if(key)flashUndo('Deleted '+it.n,()=>{const st=data.stores[key];if(!st)return;st.items.splice(Math.min(idx,st.items.length),0,it);save();rerenderActive();});
+  }
+
+  // ================= SHOP SETTINGS, AISLES =================
+  function openShopSheet(){
+    const st=data.stores[currentStore];if(!st)return;
+    document.getElementById('shName').value=st.name;updateLocBtn();
+    const n=(st.sections||[]).length;
+    document.getElementById('mapBtn').textContent=n?'Aisles · '+n+' in walking order':'Aisles · make a shop map';
+    document.getElementById('planBtn').textContent=planHasBlocks(st)?'Floor plan \u00b7 open the map':'Floor plan \u00b7 draw this shop';
+    document.getElementById('shopBg').classList.add('open');
+  }
+  function closeShopSheet(){document.getElementById('shopBg').classList.remove('open');}
+  function renameShop(){
+    const st=data.stores[currentStore],v=document.getElementById('shName').value.trim();if(!st||!v)return;
+    st.name=v;save();document.getElementById('sdTitle').textContent=v;closeShopSheet();flash('Renamed to '+v);
+  }
+  // ================= FLOOR PLAN =================
+  // A plan is a small grid. A cell is empty floor, the entrance ('in'), the checkout ('out') or part of an aisle (its id).
+  const PLAN_SIZES={small:[6,8],medium:[8,10],large:[10,12]};
+  const STEP4=[[1,0],[-1,0],[0,1],[0,-1]];
+  function planOf(st){return (st&&st.plan&&st.plan.cells)?st.plan:null;}
+  function planHasBlocks(st){
+    const p=planOf(st);if(!p)return false;const ids=(st.sections||[]).map(x=>x.id);
+    return Object.keys(p.cells).some(k=>ids.indexOf(p.cells[k])>-1);
+  }
+  let planTool='in',planSel=null;
+  function openPlan(){closeShopSheet();const st=data.stores[currentStore];if(!st)return;if(planHasBlocks(st))openPlanView();else openPlanEdit();}
+  function openPlanEdit(){
+    const st=data.stores[currentStore];if(!st)return;
+    document.getElementById('peTitle').textContent=st.name;
+    if((st.sections||[]).length&&!planOf(st))st.plan={cols:8,rows:10,cells:{}};
+    const p=planOf(st),vals=p?Object.keys(p.cells).map(k=>p.cells[k]):[];
+    planTool=vals.indexOf('in')<0?'in':((st.sections||[])[0]||{id:''}).id;
+    renderPlanEdit();go('planEdit');
+  }
+  function closePlanEdit(){const st=data.stores[currentStore];if(st&&planHasBlocks(st))openPlanView();else if(st)openStore(currentStore);else go('stores');}
+  function cellLook(st,v){
+    const si=v?(st.sections||[]).findIndex(x=>x.id===v):-1;
+    return {cls:(v==='in'||v==='out')?'pcell io':(si>-1?'pcell a':'pcell'),label:v==='in'?'In':(v==='out'?'Out':(si>-1?String(si+1):''))};
+  }
+  function renderPlanEdit(){
+    const st=data.stores[currentStore],el=document.getElementById('peBody'),secs=st.sections||[];
+    if(!secs.length){
+      el.innerHTML='<div class="empty" style="font-style:normal">A floor plan is made of this shop’s aisles, so list those first.</div><div style="padding:0 20px"><button class="tool wide" onclick="openShopMap()">Add aisles</button></div>';
+      return;
+    }
+    const p=st.plan;
+    const tools=[['in','Entrance'],['out','Checkout']].concat(secs.map((x,i)=>[x.id,(i+1)+' '+x.name])).concat([['','Erase']]);
+    const sizeKey=Object.keys(PLAN_SIZES).find(k=>PLAN_SIZES[k][0]===p.cols&&PLAN_SIZES[k][1]===p.rows)||'';
+    let h='<div class="planbar">'+tools.map(t=>'<button class="ptool'+(planTool===t[0]?' on':'')+'" data-tool="'+t[0]+'">'+esc(t[1])+'</button>').join('')+'</div>';
+    h+='<div class="hint" style="font-style:normal;padding-top:12px">Pick what to place, then tap or drag on the grid. Leave the walkways empty.</div>';
+    h+='<div class="plangrid" id="planGrid" style="grid-template-columns:repeat('+p.cols+',1fr)">';
+    for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){const lk=cellLook(st,p.cells[c+','+r]);h+='<div class="'+lk.cls+'" data-c="'+c+'" data-r="'+r+'">'+lk.label+'</div>';}
+    h+='</div><div style="padding:0 20px 20px"><div class="pvw" style="margin:0 0 8px">Grid size</div><div class="seg" id="planSize">'+
+      Object.keys(PLAN_SIZES).map(k=>'<button class="'+(k===sizeKey?'on':'')+'" data-k="'+k+'">'+cap(k)+'</button>').join('')+'</div><button class="textbtn" id="planClear">Clear the plan</button></div>';
+    el.innerHTML=h;
+    el.querySelectorAll('.ptool').forEach(b=>b.onclick=()=>{planTool=b.dataset.tool;el.querySelectorAll('.ptool').forEach(x=>x.classList.toggle('on',x===b));});
+    el.querySelectorAll('#planSize button').forEach(b=>b.onclick=()=>setPlanSize(b.dataset.k));
+    document.getElementById('planClear').onclick=()=>{if(confirm('Remove everything from this plan?')){st.plan.cells={};save();renderPlanEdit();}};
+    const grid=document.getElementById('planGrid');let painting=false;
+    const paintAt=(x,y)=>{const t=document.elementFromPoint(x,y);if(t&&t.classList&&t.classList.contains('pcell')&&grid.contains(t))paintCell(+t.dataset.c,+t.dataset.r,t);};
+    const stop=()=>{if(painting){painting=false;save();}};
+    grid.addEventListener('pointerdown',e=>{painting=true;e.preventDefault();paintAt(e.clientX,e.clientY);});
+    grid.addEventListener('pointermove',e=>{if(painting){e.preventDefault();paintAt(e.clientX,e.clientY);}});
+    grid.addEventListener('pointerup',stop);grid.addEventListener('pointercancel',stop);
+  }
+  function paintCell(c,r,elm){
+    const st=data.stores[currentStore],p=st.plan,k=c+','+r;
+    if(planTool==='in'||planTool==='out'){                       // there is one entrance and one checkout: placing it again moves it
+      for(const kk in p.cells){
+        if(p.cells[kk]===planTool&&kk!==k){
+          delete p.cells[kk];const xy=kk.split(',');
+          const old=document.querySelector('#planGrid .pcell[data-c="'+xy[0]+'"][data-r="'+xy[1]+'"]');
+          if(old){old.className='pcell';old.textContent='';}
+        }
+      }
+    }
+    if(planTool==='')delete p.cells[k];else p.cells[k]=planTool;
+    const lk=cellLook(st,p.cells[k]);elm.className=lk.cls;elm.textContent=lk.label;
+  }
+  function setPlanSize(k){
+    const st=data.stores[currentStore],p=st.plan,sz=PLAN_SIZES[k];if(!sz)return;
+    p.cols=sz[0];p.rows=sz[1];
+    for(const kk in p.cells){const xy=kk.split(',').map(Number);if(xy[0]>=p.cols||xy[1]>=p.rows)delete p.cells[kk];}
+    save();renderPlanEdit();
+  }
+
+  function openPlanView(){const st=data.stores[currentStore];if(!st)return;planSel=null;document.getElementById('pvTitle').textContent=st.name;renderPlanView();go('planView');}
+  function closePlanView(){if(data.stores[currentStore])openStore(currentStore);else go('stores');}
+  // what the map needs to know: where each aisle is, how many items are left in it, and which aisles are still to visit
+  function planInfo(st){
+    const p=st.plan,secs=st.sections||[],open=st.items.filter(i=>!i.d),cnt={},cellsOf={};let inC=null,outC=null;
+    open.forEach(it=>{const id=secFor(st,it.n);if(id)cnt[id]=(cnt[id]||0)+1;});
+    for(const k in p.cells){
+      const v=p.cells[k],xy=k.split(',').map(Number);if(xy[0]>=p.cols||xy[1]>=p.rows)continue;
+      if(v==='in')inC=xy;else if(v==='out')outC=xy;else if(secs.some(x=>x.id===v))(cellsOf[v]=cellsOf[v]||[]).push(xy);
+    }
+    const blocked={};for(const id in cellsOf)cellsOf[id].forEach(c=>{blocked[c[0]+','+c[1]]=1;});
+    const free=(c,r)=>c>=0&&r>=0&&c<p.cols&&r<p.rows&&!blocked[c+','+r];
+    const access=id=>{const out={};(cellsOf[id]||[]).forEach(c=>{STEP4.forEach(d=>{const n=[c[0]+d[0],c[1]+d[1]];if(free(n[0],n[1]))out[n[0]+','+n[1]]=n;});});return Object.keys(out).map(k=>out[k]);};
+    return {p:p,secs:secs,open:open,cnt:cnt,cellsOf:cellsOf,inC:inC,outC:outC,free:free,access:access,
+      todo:secs.filter(x=>cnt[x.id]&&cellsOf[x.id]).map(x=>x.id),                               // on the plan, with items left, in walking order
+      loose:open.filter(it=>{const id=secFor(st,it.n);return !id||!cellsOf[id];}).length};      // items the map cannot show
+  }
+  // shortest walk on the floor (never through shelves) from one cell to the nearest of some target cells
+  function planWalk(info,from,targets){
+    const key=c=>c[0]+','+c[1],tset={};targets.forEach(t=>{tset[key(t)]=1;});
+    const prev={};prev[key(from)]='';const q=[from];
+    while(q.length){
+      const cur=q.shift();
+      if(tset[key(cur)]){const path=[];let k=key(cur);while(k){path.unshift(k.split(',').map(Number));k=prev[k];}return path;}
+      STEP4.forEach(d=>{const n=[cur[0]+d[0],cur[1]+d[1]],nk=key(n);if(info.free(n[0],n[1])&&!(nk in prev)){prev[nk]=key(cur);q.push(n);}});
+    }
+    return null;
+  }
+  // the route: from where you are, past every aisle that still has items (in walking order), to the checkout
+  function floorRoute(info,start){
+    let cur=start;const pts=[];if(cur)pts.push(cur);
+    info.todo.forEach(id=>{
+      const acc=info.access(id),path=(cur&&acc.length)?planWalk(info,cur,acc):null;
+      if(path){path.slice(1).forEach(c=>pts.push(c));cur=path[path.length-1];}
+      else{cur=acc.length?acc[0]:info.cellsOf[id][0];pts.push(cur);}                          // no way through on this plan: draw a straight hop
+    });
+    if(info.outC){
+      const path=cur?planWalk(info,cur,[info.outC]):null;
+      if(path)path.slice(1).forEach(c=>pts.push(c));else pts.push(info.outC);
+    }
+    return pts;
+  }
+  function renderPlanView(){
+    const st=data.stores[currentStore],mapEl=document.getElementById('pvMap'),panel=document.getElementById('pvPanel');
+    panel.innerHTML='';
+    if(!planHasBlocks(st)){
+      mapEl.innerHTML='<div class="empty" style="font-style:normal">This shop has no floor plan yet.</div><div style="padding:0 20px"><button class="tool wide" onclick="openPlanEdit()">Draw the floor plan</button></div>';
+      return;
+    }
+    const info=planInfo(st),p=info.p,S=40,next=info.todo[0]||null;
+    if(planSel&&!(info.cnt[planSel]&&info.cellsOf[planSel]))planSel=null;
+    const sel=planSel||next;
+    // you are where you last ticked something (within this trip); otherwise at the entrance
+    let start=info.inC;const lt=st.lastTick;
+    if(lt&&Date.now()-lt.t<45*60000){const id=secFor(st,lt.n);if(id&&info.cellsOf[id]){const acc=info.access(id);if(acc.length){const w=info.inC?planWalk(info,info.inC,acc):null;start=w?w[w.length-1]:acc[0];}}}
+    const pts=floorRoute(info,start);
+    const mid=c=>(c[0]*S+S/2)+','+(c[1]*S+S/2);
+    let g='<svg class="planmap" viewBox="0 0 '+(p.cols*S)+' '+(p.rows*S)+'" role="img" aria-label="Floor plan of '+esc(st.name)+'">';
+    g+='<rect x="0.5" y="0.5" width="'+(p.cols*S-1)+'" height="'+(p.rows*S-1)+'" rx="10" style="fill:var(--card);stroke:var(--line)"/>';
+    [['in',info.inC,'In'],['out',info.outC,'Out']].forEach(a=>{
+      if(!a[1])return;
+      g+='<rect x="'+(a[1][0]*S+3)+'" y="'+(a[1][1]*S+3)+'" width="'+(S-6)+'" height="'+(S-6)+'" rx="6" style="fill:var(--amber-soft)"/>'+
+         '<text x="'+(a[1][0]*S+S/2)+'" y="'+(a[1][1]*S+S/2)+'" text-anchor="middle" dominant-baseline="central" font-size="12" style="fill:var(--amber-text)">'+a[2]+'</text>';
+    });
+    info.secs.forEach((x,i)=>{
+      const cells=info.cellsOf[x.id];if(!cells)return;
+      const has=!!info.cnt[x.id],isNext=x.id===next,inSet={};cells.forEach(c=>{inSet[c[0]+','+c[1]]=1;});
+      const fill=isNext?'var(--spruce)':(has?'var(--spruce-soft)':'var(--press)');
+      cells.forEach(c=>{                                                   // cells of one aisle join up; a gap is left towards anything else
+        const L=inSet[(c[0]-1)+','+c[1]]?0:3,Rr=inSet[(c[0]+1)+','+c[1]]?0:3,T=inSet[c[0]+','+(c[1]-1)]?0:3,B=inSet[c[0]+','+(c[1]+1)]?0:3;
+        g+='<rect data-sec="'+x.id+'" x="'+(c[0]*S+L)+'" y="'+(c[1]*S+T)+'" width="'+(S-L-Rr+(Rr?0:0.7))+'" height="'+(S-T-B+(B?0:0.7))+'" style="fill:'+fill+'"/>';
+      });
+      if(x.id===sel&&!isNext){
+        const xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]),x0=Math.min.apply(null,xs),y0=Math.min.apply(null,ys),x1=Math.max.apply(null,xs),y1=Math.max.apply(null,ys);
+        g+='<rect x="'+(x0*S+1.5)+'" y="'+(y0*S+1.5)+'" width="'+((x1-x0+1)*S-3)+'" height="'+((y1-y0+1)*S-3)+'" rx="4" style="fill:none;stroke:var(--amber);stroke-width:2.5"/>';
+      }
+      const m=cells.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0])[Math.floor((cells.length-1)/2)];
+      g+='<text data-sec="'+x.id+'" x="'+(m[0]*S+S/2)+'" y="'+(m[1]*S+S/2)+'" text-anchor="middle" dominant-baseline="central" font-size="15" style="fill:'+(isNext?'#fff':(has?'var(--spruce-text)':'var(--faint)'))+'">'+(i+1)+'</text>';
+    });
+    if(pts.length>1)g+='<polyline points="'+pts.map(mid).join(' ')+'" style="fill:none;stroke:var(--amber);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 8"/>';
+    if(pts.length)g+='<circle cx="'+(pts[0][0]*S+S/2)+'" cy="'+(pts[0][1]*S+S/2)+'" r="7.5" style="fill:var(--amber);stroke:var(--card);stroke-width:3"/>';
+    g+='</svg>';
+    mapEl.innerHTML=g;
+    mapEl.querySelectorAll('[data-sec]').forEach(n=>n.onclick=()=>{planSel=n.getAttribute('data-sec');renderPlanView();});
+    if(!info.open.length){
+      panel.innerHTML='<div class="celebrate"><div class="big">&#127881;</div><div class="ct">All done at '+esc(st.name)+'</div><div class="cs">Everything on this list is in the cart.</div></div>';
+      return;
+    }
+    if(sel){
+      const idx=info.secs.findIndex(x=>x.id===sel),items=sortedActive(st,info.open.filter(it=>secFor(st,it.n)===sel));
+      const hd=document.createElement('div');hd.className='planhd';
+      hd.innerHTML='<div><div class="ps">'+(sel===next?'Next aisle':'Aisle '+(idx+1))+' · '+items.length+(items.length===1?' item':' items')+'</div><div class="pt">'+esc(info.secs[idx].name)+'</div></div>'+
+        ((sel!==next&&next)?'<button class="modebtn" id="pvNext">Show next aisle</button>':'');
+      panel.appendChild(hd);
+      const nb=hd.querySelector('#pvNext');if(nb)nb.onclick=()=>{planSel=null;renderPlanView();};
+      items.forEach(it=>panel.appendChild(itemRow(it,'store')));
+    }else{
+      panel.insertAdjacentHTML('beforeend','<div class="empty" style="font-style:normal">Nothing left in the aisles drawn on this plan.</div>');
+    }
+    if(info.loose)panel.insertAdjacentHTML('beforeend','<div class="hint">'+info.loose+(info.loose===1?' item is':' items are')+' not on the map, because the aisle is not set or not drawn. You will find '+(info.loose===1?'it':'them')+' in the list.</div>');
+  }
+
+  let aisleItem=null;
+  function openAislePicker(it){
+    aisleItem=it;const st=data.stores[currentStore];
+    document.getElementById('apFor').textContent=it.n;
+    const el=document.getElementById('apList');el.innerHTML='';
+    (st.sections||[]).forEach((x,i)=>{const b=document.createElement('button');b.className='tool wide';b.textContent=(i+1)+'. '+x.name;b.onclick=()=>setAisle(x.id);el.appendChild(b);});
+    document.getElementById('aisleBg').classList.add('open');
+  }
+  function setAisle(id){
+    const st=data.stores[currentStore];if(!st||!aisleItem)return;
+    st.secOf=st.secOf||{};st.secOf[aisleItem.n.toLowerCase()]=id;aisleItem=null;save();
+    document.getElementById('aisleBg').classList.remove('open');renderStoreItems();
+  }
+  function openShopMap(){closeShopSheet();const st=data.stores[currentStore];if(!st)return;document.getElementById('smTitle').textContent=st.name;renderShopMap();go('shopMap');}
+  function closeShopMap(){if(data.stores[currentStore])openStore(currentStore);else go('stores');}
+  function newSecId(st){let i=1;const ids=(st.sections||[]).map(x=>x.id);while(ids.indexOf('s'+i)>-1)i++;return 's'+i;}
+  function addSection(){
+    const inp=document.getElementById('newSec'),v=inp.value.trim();if(!v)return;
+    const st=data.stores[currentStore];st.sections=st.sections||[];
+    if(st.sections.some(x=>x.name.toLowerCase()===v.toLowerCase())){inp.value='';flash('Already on the map');return;}
+    st.sections.push({id:newSecId(st),name:v});inp.value='';save();renderShopMap();
+  }
+  function useSecTemplate(){
+    const st=data.stores[currentStore];
+    st.sections=SEC_TEMPLATE.map((t,i)=>({id:'s'+(i+1),name:t[1],k:t[0]}));save();renderShopMap();
+    flash('Now move them into the order you walk');
+  }
+  function moveSection(i,dir){const a=data.stores[currentStore].sections,j=i+dir;if(j<0||j>=a.length)return;const t=a[i];a[i]=a[j];a[j]=t;save();renderShopMap();}
+  function renameSection(i){const a=data.stores[currentStore].sections;const v=(prompt('Aisle name',a[i].name)||'').trim();if(!v)return;a[i].name=v;save();renderShopMap();}
+  function deleteSection(i){
+    const st=data.stores[currentStore],x=st.sections[i];
+    if(!confirm('Remove "'+x.name+'" from the map? Items placed there go back to Not placed.'))return;
+    st.sections.splice(i,1);for(const n in (st.secOf||{})){if(st.secOf[n]===x.id)delete st.secOf[n];}
+    if(st.plan&&st.plan.cells){for(const k in st.plan.cells){if(st.plan.cells[k]===x.id)delete st.plan.cells[k];}}
+    save();renderShopMap();
+  }
+  function renderShopMap(){
+    const st=data.stores[currentStore],secs=st.sections||[],open=st.items.filter(i=>!i.d);
+    const el=document.getElementById('smList');el.innerHTML='';
+    secs.forEach((x,i)=>{
+      const cnt=open.filter(it=>secFor(st,it.n)===x.id).length;
+      const row=document.createElement('div');row.className='row';row.style.cursor='default';row.style.gap='10px';
+      row.innerHTML='<div class="secrow" style="flex:1;min-width:0;cursor:pointer"><div class="name"><span class="stop">'+(i+1)+'</span>'+esc(x.name)+'</div><div class="rsub">'+(cnt?cnt+' on your list now':'Tap to rename')+'</div></div>'+
+        '<div class="updown h"><button '+(i===0?'disabled':'')+' data-dir="-1">&#9650;</button><button '+(i===secs.length-1?'disabled':'')+' data-dir="1">&#9660;</button></div><button class="prx" aria-label="Remove">&#215;</button>';
+      row.querySelector('.secrow').onclick=()=>renameSection(i);
+      row.querySelectorAll('.updown button').forEach(b=>b.onclick=()=>moveSection(i,parseInt(b.dataset.dir)));
+      row.querySelector('.prx').onclick=()=>deleteSection(i);
+      el.appendChild(row);
+    });
+    document.getElementById('smEmpty').innerHTML=secs.length?'':'<div class="empty" style="font-style:normal">This shop has no map yet. Add the aisles yourself as you walk through, or start from a typical supermarket and move them into the right order.</div><div style="padding:0 20px"><button class="tool wide" onclick="useSecTemplate()">Start with a typical supermarket</button></div>';
+  }
 
   function openAddStore(){document.getElementById('nsName').value='';document.getElementById('addStoreBg').classList.add('open');setTimeout(()=>document.getElementById('nsName').focus(),50);}
   function confirmAddStore(){const v=document.getElementById('nsName').value.trim();if(!v)return;data.stores[slug(v)]={name:v,items:[],freq:[],hist:{}};document.getElementById('addStoreBg').classList.remove('open');save();renderStores();flash(v+' added');}
@@ -1050,6 +1479,7 @@
     b.innerHTML=s.loc?'&#128205; Location saved · change':'&#128205; Set location';
   }
   function openLocSheet(){
+    closeShopSheet();
     const s=data.stores[currentStore];if(!s)return;
     document.getElementById('lsName').textContent=s.name;
     const others=Object.keys(data.stores).filter(k=>k!==currentStore&&data.stores[k].loc);
@@ -1158,7 +1588,7 @@
   // ================= UPDATE ON REQUEST =================
   // The saved copy of the app never changes by itself. Tapping "Check for update" asks the server for
   // version.json, and only if it names a newer version are the files downloaded and swapped in.
-  const APP_VERSION='1.3.0';
+  const APP_VERSION='1.5.0';
   const APP_CACHE='aisle-app';
   function setVer(msg){const e=document.getElementById('verStatus');if(e)e.textContent=msg;}
   let updating=false;
