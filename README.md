@@ -80,6 +80,7 @@ A shop with aisles can also have a drawn plan: gear on the shop, then **Floor pl
 There is no server, so lists do not sync live. A list is handed over in one of two ways. In a shop or project, tap **Send this list** / **Send this project**:
 
 - **Send as a message.** The list goes out as plain text in any message app. The other person copies the message and taps **Add a list: paste or scan** in their Aisle.
+- **Send a link (AirDrop).** Opens the phone's share sheet with a link that has the list packed inside it. Pick AirDrop for someone nearby, or any other app. Opening the link shows the list, ready to add.
 - **Show a QR code.** For someone next to you. The code holds a link to the app with the list packed inside it, so it works offline. They scan it in their Aisle with **Add a list → Scan a QR code**, or with their phone's own camera.
 
 Scanning with the phone's camera opens the link in the browser, which keeps its lists separately from an Aisle on the Home Screen. The page says so and offers **Copy the list**, to paste into the Home Screen app.

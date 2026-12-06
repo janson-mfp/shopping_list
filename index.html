@@ -421,6 +421,7 @@
     <div class="sheet"><h2 id="shTitle">Share this list</h2>
       <div class="pvw" id="shSum" style="margin:0 0 14px"></div>
       <button class="tool wide" onclick="shareAsMessage()">Send as a message</button>
+      <button class="tool wide" onclick="shareAsLink()">Send a link (AirDrop)</button>
       <button class="tool wide" onclick="shareAsQr()">Show a QR code</button>
     </div>
   </div>
@@ -1483,6 +1484,18 @@
   function sendShop(){openShare(shopText(currentStore),'Share this list');}
   function sendProj(){openShare(projText(currentProj),'Share this project');}
   function shareAsMessage(){document.getElementById('shareBg').classList.remove('open');sendText(shareText);}
+  // a link that opens the app with the list inside it: the form AirDrop (and any other share target) handles best
+  async function shareAsLink(){
+    document.getElementById('shareBg').classList.remove('open');
+    let url;
+    try{url=appUrl()+'#l='+(await packText(shareText));}catch(e){flash('Could not make the link. Send it as a message instead.');return;}
+    if(url.length>6000){flash('This list is too long for a link. Send it as a message instead.');return;}
+    if(navigator.share){
+      try{await navigator.share({title:'Aisle list',url:url});return;}
+      catch(e){if(e&&e.name==='AbortError')return;}
+    }
+    try{await navigator.clipboard.writeText(url);flash('Link copied');}catch(e){flash('Could not share the link here. Use the QR code instead.');}
+  }
 
   // The QR code holds a link to this app with the list packed into it. No server is involved:
   // the list travels inside the code itself.
