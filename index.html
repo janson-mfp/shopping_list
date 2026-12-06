@@ -236,6 +236,12 @@
   .hadd{flex:0 0 auto;width:34px;height:34px;margin-left:12px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--spruce-text);font-size:19px;line-height:1;cursor:pointer;}
   .hadd:active{background:var(--press);}
   .foldbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;}
+  .cap{margin:-4px 0 14px;font-size:12.5px;}
+  .syrow{padding:12px 0;border-bottom:1px solid var(--line);}
+  .syrow .sn{font-size:15.5px;font-weight:600;}
+  .syrow .ss{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45;}
+  .syrow select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--card);}
+  .syrow select.need{border-color:var(--danger);background:var(--danger-soft);}
 </style>
 </head>
 <body>
@@ -420,9 +426,22 @@
   <div class="sheet-bg" id="shareBg">
     <div class="sheet"><h2 id="shTitle">Share this list</h2>
       <div class="pvw" id="shSum" style="margin:0 0 14px"></div>
-      <button class="tool wide" onclick="shareAsMessage()">Send as a message</button>
-      <button class="tool wide" onclick="shareAsLink()">Send a link (AirDrop)</button>
+      <button class="tool wide" onclick="shareAsLink()">Send an update (AirDrop, Messages&#8230;)</button>
+      <div class="pvw cap">For someone who also uses Aisle. Brings this list on their phone up to date: new items, what is bought, what was removed.</div>
       <button class="tool wide" onclick="shareAsQr()">Show a QR code</button>
+      <div class="pvw cap">The same update, for someone standing next to you.</div>
+      <button class="tool wide" onclick="shareAsMessage()">Send as plain text</button>
+      <div class="pvw cap">Readable by anyone. Only adds the items that are left to buy.</div>
+    </div>
+  </div>
+
+  <div class="sheet-bg" id="syncBg">
+    <div class="sheet"><h2>Update from another phone</h2>
+      <div class="pvw" id="syWhen" style="margin:0 0 4px"></div>
+      <div id="syList" style="margin-bottom:14px"></div>
+      <button class="save" onclick="applySync()">Update my lists</button>
+      <button class="tool wide" id="syCopy" style="margin-top:10px" onclick="syncCopy()">Copy the link</button>
+      <div class="pvw" id="syNote" style="margin-top:4px"></div>
     </div>
   </div>
 
@@ -553,8 +572,35 @@
       data=raw?JSON.parse(raw):JSON.parse(JSON.stringify(seed));
       for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
     }catch(e){storageOK=false;data=JSON.parse(JSON.stringify(seed));}
+    snapshotShadow();
   }
-  function save(){
+  // Every save compares the lists with how they looked at the previous save. An item that is new or changed
+  // gets the current time (m); an item that disappeared is noted in the shop's "gone" list. Two phones use
+  // these times to bring each other up to date: for each item, the later change wins.
+  let shadow=null;
+  function sigOf(i){return [i.n,i.q,i.note||'',i.proj||'',i.d?1:0].join('\u0001');}
+  function snapshotShadow(){
+    shadow={};
+    for(const k in data.stores){const m={};data.stores[k].items.forEach(i=>{m[i.n.toLowerCase()]={sig:sigOf(i),proj:i.proj||'',n:i.n};});shadow[k]=m;}
+  }
+  function stamp(){
+    if(!shadow){snapshotShadow();return;}
+    const now=Date.now();
+    for(const k in data.stores){
+      const st=data.stores[k],old=shadow[k]||{},seen={};
+      st.items.forEach(i=>{
+        const key=i.n.toLowerCase();seen[key]=1;
+        if(!old[key]||old[key].sig!==sigOf(i))i.m=now;
+        if(st.gone&&st.gone[key])delete st.gone[key];
+      });
+      for(const key in old){if(!seen[key]){st.gone=st.gone||{};st.gone[key]={n:old[key].n,t:now,proj:old[key].proj};}}
+      if(st.gone){for(const key in st.gone){if(now-st.gone[key].t>60*864e5)delete st.gone[key];}}
+    }
+    snapshotShadow();
+  }
+  function save(){stamp();persist();}
+  function saveQuiet(){snapshotShadow();persist();}          // for changes that already carry their own times (an update from another phone, a restored backup)
+  function persist(){
     if(!storageOK)return;
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
     catch(e){storageOK=false;const n=document.getElementById('savedNote');if(n)n.textContent='Saving is unavailable in this browser mode (private browsing?).';}
@@ -584,7 +630,7 @@
         if(!confirm('Replace your current lists with this backup? This cannot be undone.'))return;
         data=incoming;
         for(const k in data.stores){data.stores[k].items.forEach(i=>{delete i._ctx;});}
-        save();applyTheme();document.getElementById('moreBg').classList.remove('open');go('entry');flash('Backup restored');
+        saveQuiet();applyTheme();document.getElementById('moreBg').classList.remove('open');go('entry');flash('Backup restored');
       }catch(e){flash('Could not read that file');}
     };
     reader.readAsText(file);
@@ -1372,14 +1418,17 @@
     return best;
   }
   let pasteTrusted=false;
+  const GENERIC_HEAD=/^(shopping ?list|grocery list|groceries|list|lista|to ?buy|to ?do|todo|ink[\u00f6o]pslista|handlalista|handla|att k[\u00f6o]pa|k[\u00f6o]p)$/i;
   function toPasteReview(){
+    const pastedLink=packedFrom(document.getElementById('pText').value);
+    if(pastedLink){document.getElementById('pasteBg').classList.remove('open');receivePacked(pastedLink,'paste');return;}     // a copied update link
     const rows=parseList(document.getElementById('pText').value);
     if(!rows.length){flash('Nothing to add');return;}
     pasteTrusted=rows.trusted;
     const dproj=pasteOrigin==='projDetail'?currentProj:'';
     pasteRows=rows.map(r=>{
       let shop='',guessed=false,proj=dproj;
-      if(r.shopName){const k=findStoreByName(r.shopName);if(k)shop=k;else if(rows.trusted)shop='__p:'+r.shopName;}
+      if(r.shopName){const k=findStoreByName(r.shopName);if(k)shop=k;else if(rows.trusted||!GENERIC_HEAD.test(r.shopName))shop='__p:'+r.shopName;}
       if(!shop){const g=guessShop(r.n);if(g){shop=g;guessed=true;}}
       if(r.projName){const pn=findProjByName(r.projName);if(pn)proj=pn;else if(rows.trusted)proj=r.projName;}
       return {n:r.n,q:r.q,note:r.note,shop:shop,proj:proj,guessed:guessed};
@@ -1427,6 +1476,9 @@
     pasteRows=pasteRows.filter(r=>r.n);
     if(!pasteRows.length){cancelPaste();return;}
     if(pasteRows.some(r=>!r.shop)){flash('Pick a shop for every item');renderPasteReview();return;}
+    // a shop that does not exist here is only created after asking
+    const fresh=[...new Set(pasteRows.filter(r=>r.shop.indexOf('__p:')===0).map(r=>r.shop.slice(4)))].filter(n=>!findStoreByName(n));
+    if(fresh.length&&!confirm(fresh.length===1?'\u201c'+fresh[0]+'\u201d is not one of your shops. Create it?':'These are not among your shops: '+fresh.join(', ')+'. Create them?')){renderPasteReview();return;}
     // create the shops and projects that came with a shared list
     pasteRows.forEach(r=>{
       if(r.shop.indexOf('__p:')===0){
@@ -1473,30 +1525,69 @@
     document.getElementById('sendText').value=text;document.getElementById('sendBg').classList.add('open');
   }
   // ---- share sheet: as a message, or as a QR code for someone standing next to you ----
-  let shareText='';
-  function openShare(text,title){
-    if(!text){flash('Nothing left to send');return;}
-    shareText=text;
-    document.getElementById('shTitle').textContent=title;
-    document.getElementById('shSum').textContent=previewText(parseList(text));
+  let shareText='',shareCtx=null;
+  function openShare(kind,id){
+    const text=kind==='shop'?shopText(id):projText(id);
+    const st=kind==='shop'?data.stores[id]:null;
+    const anything=text||(kind==='shop'?(st.items.length||Object.keys(st.gone||{}).length):projItems(id).length);
+    if(!anything){flash('Nothing to send yet');return;}
+    shareText=text;shareCtx={kind:kind,id:id};
+    document.getElementById('shTitle').textContent=kind==='shop'?'Share '+st.name:'Share '+id;
+    document.getElementById('shSum').textContent=text?previewText(parseList(text)).replace(' found',' left to buy'):'Nothing left to buy. An update still tells the other phone what was bought.';
     document.getElementById('shareBg').classList.add('open');
   }
-  function sendShop(){openShare(shopText(currentStore),'Share this list');}
-  function sendProj(){openShare(projText(currentProj),'Share this project');}
-  function shareAsMessage(){document.getElementById('shareBg').classList.remove('open');sendText(shareText);}
-  // a link that opens the app with the list inside it: the form AirDrop (and any other share target) handles best
+  function sendShop(){openShare('shop',currentStore);}
+  function sendProj(){openShare('proj',currentProj);}
+  function shareAsMessage(){
+    document.getElementById('shareBg').classList.remove('open');
+    if(!shareText){flash('Nothing left to send as text');return;}
+    sendText(shareText);
+  }
+  // What an update carries: only the shop (or the project's items) being shared, never the rest of your lists.
+  function shopPayload(key,projName,lean){
+    const st=data.stores[key];
+    const out={name:st.name,
+      items:st.items.filter(i=>!projName||i.proj===projName).map(i=>({n:i.n,q:i.q,note:i.note||'',proj:i.proj||'',d:i.d?1:0,m:i.m||0})),
+      gone:Object.keys(st.gone||{}).map(k=>st.gone[k]).filter(g=>!projName||g.proj===projName).map(g=>({n:g.n,t:g.t}))};
+    if(!projName&&!lean){
+      if((st.sections||[]).length){out.sections=st.sections;out.secOf=st.secOf||{};if(planOf(st))out.plan=st.plan;}
+      if(st.loc)out.loc={lat:st.loc.lat,lng:st.loc.lng};
+    }
+    return out;
+  }
+  function buildPayload(ctx,lean){
+    const out={v:2,t:Date.now(),shops:[],projs:{}};
+    if(ctx.kind==='shop')out.shops.push(shopPayload(ctx.id,null,lean));
+    else{
+      out.proj=ctx.id;
+      for(const k in data.stores){
+        const st=data.stores[k];
+        if(st.items.some(i=>i.proj===ctx.id)||Object.keys(st.gone||{}).some(g=>st.gone[g].proj===ctx.id))out.shops.push(shopPayload(k,ctx.id,lean));
+      }
+    }
+    out.shops.forEach(sh=>sh.items.forEach(i=>{if(i.proj){const pr=data.projects.find(x=>x.name===i.proj);out.projs[i.proj]=pr?pr.color:'';}}));
+    if(out.proj&&!(out.proj in out.projs)){const pr=data.projects.find(x=>x.name===out.proj);out.projs[out.proj]=pr?pr.color:'';}
+    return out;
+  }
+  // the link for an update; if it would be too long it is tried again without the shop map
+  async function updateUrl(limit){
+    for(const lean of [false,true]){
+      const url=appUrl()+'#l='+(await packText(JSON.stringify(buildPayload(shareCtx,lean))));
+      if(url.length<=limit)return url;
+    }
+    return null;
+  }
   async function shareAsLink(){
     document.getElementById('shareBg').classList.remove('open');
     let url;
-    try{url=appUrl()+'#l='+(await packText(shareText));}catch(e){flash('Could not make the link. Send it as a message instead.');return;}
-    if(url.length>6000){flash('This list is too long for a link. Send it as a message instead.');return;}
+    try{url=await updateUrl(6000);}catch(e){url=null;}
+    if(!url){flash('This list is too long for a link. Send it as plain text instead.');return;}
     if(navigator.share){
       try{await navigator.share({title:'Aisle list',url:url});return;}
       catch(e){if(e&&e.name==='AbortError')return;}
     }
     try{await navigator.clipboard.writeText(url);flash('Link copied');}catch(e){flash('Could not share the link here. Use the QR code instead.');}
   }
-
   // The QR code holds a link to this app with the list packed into it. No server is involved:
   // the list travels inside the code itself.
   const libLoading={};
@@ -1529,8 +1620,8 @@
     const box=document.getElementById('qrBox'),note=document.getElementById('qrNote');
     try{
       await loadLib('vendor/qrcode.js');
-      const url=appUrl()+'#l='+(await packText(shareText));
-      if(url.length>1900)throw new Error('long');
+      const url=await updateUrl(1900);
+      if(!url)throw new Error('long');
       const qr=qrcode(0,'L');qr.addData(url,'Byte');qr.make();
       const n=qr.getModuleCount(),q=4;let d='';
       for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))d+='M'+(c+q)+' '+(r+q)+'h1v1h-1z';
@@ -1538,7 +1629,7 @@
       note.textContent='They scan it with Add a list → Scan a QR code in their Aisle, or with their phone’s camera.';
     }catch(e){
       box.innerHTML='';
-      note.textContent=(e&&e.message==='long')?'This list is too long for one QR code. Send it as a message instead.':'Could not make the code. Send it as a message instead.';
+      note.textContent=(e&&e.message==='long')?'This list is too long for one QR code. Use Send an update instead.':'Could not make the code. Use Send an update instead.';
     }
     document.getElementById('qrBg').classList.add('open');
   }
@@ -1556,11 +1647,105 @@
   }
   function recvAdd(){document.getElementById('recvBg').classList.remove('open');intoReview(recvText);}
   async function recvCopy(){try{await navigator.clipboard.writeText(recvText);flash('List copied');}catch(e){flash('Could not copy. Select the text above and copy it.');}}
+  // anything that arrives packed (a link, a scanned code, a pasted link) comes through here
+  async function receivePacked(packed,via){
+    try{
+      const text=await unpackText(packed);
+      if(text.charAt(0)==='{'){
+        const pl=JSON.parse(text);
+        if(pl&&pl.v===2&&Array.isArray(pl.shops)&&pl.shops.length){openSync(pl,packed);return true;}
+        flash('That update has nothing in it');return false;
+      }
+      if(!parseList(text).length){flash('That link has no list in it');return false;}
+      if(via==='link')openReceived(text);else intoReview(text);
+      return true;
+    }catch(e){flash(e&&e.message==='old'?'This phone cannot read that code. Ask for the list as plain text.':'That could not be read');return false;}
+  }
   async function handleIncomingHash(){
     const packed=packedFrom(location.hash);if(!packed)return;
     try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-    try{const text=await unpackText(packed);if(parseList(text).length)openReceived(text);else flash('That link has no list in it');}
-    catch(e){flash(e&&e.message==='old'?'This phone cannot read that code. Ask for the list as a message.':'That link could not be read');}
+    receivePacked(packed,'link');
+  }
+
+  // ---- bring one shop up to date from another phone: for each item, the later change wins ----
+  function mergeShop(st,rs,dry){
+    const c={add:0,bought:0,back:0,upd:0,rem:0},byName={},gone=st.gone||{};
+    st.items.forEach(i=>{byName[i.n.toLowerCase()]=i;});
+    (rs.items||[]).forEach(r=>{
+      const k=String(r.n).toLowerCase(),l=byName[k],rm=r.m||0;
+      if(!l){
+        if(r.d)return;                                           // bought over there, and not on this list: nothing to do
+        if(gone[k]&&gone[k].t>=rm)return;                        // removed here after their last change
+        c.add++;if(!dry)st.items.unshift({n:r.n,q:r.q||1,note:r.note||'',proj:r.proj||'',d:false,m:rm});
+        return;
+      }
+      if(rm<=(l.m||0))return;                                    // this phone has the later change
+      const nowD=!!r.d,wasD=!!l.d,changed=(l.q!==(r.q||1))||((l.note||'')!==(r.note||''))||((l.proj||'')!==(r.proj||''));
+      if(nowD&&!wasD)c.bought++;else if(!nowD&&wasD)c.back++;else if(changed)c.upd++;
+      if(!dry){l.q=r.q||1;l.note=r.note||'';l.proj=r.proj||'';l.d=nowD;l.m=rm;}
+    });
+    (rs.gone||[]).forEach(g=>{
+      const k=String(g.n).toLowerCase(),l=byName[k];
+      if(l&&g.t>(l.m||0)){c.rem++;if(!dry){st.items.splice(st.items.indexOf(l),1);st.gone=st.gone||{};st.gone[k]={n:l.n,t:g.t,proj:l.proj||''};}}
+    });
+    return c;
+  }
+  function mergeWords(c){
+    const out=[];
+    if(c.add)out.push(c.add+' new');if(c.bought)out.push(c.bought+' bought');if(c.back)out.push(c.back+' back on the list');
+    if(c.upd)out.push(c.upd+' changed');if(c.rem)out.push(c.rem+' removed');
+    return out.length?out.join(', '):'Nothing new';
+  }
+  let syncIn=null;
+  function openSync(payload,packed){
+    syncIn={payload:payload,packed:packed};
+    document.getElementById('syWhen').textContent=(payload.proj?'Project “'+payload.proj+'”. ':'')+'Sent '+timeAgo(payload.t)+'. Only what is listed here is touched; your other shops stay as they are.';
+    const el=document.getElementById('syList');el.innerHTML='';
+    payload.shops.forEach((rs,i)=>{
+      const key=findStoreByName(rs.name),row=document.createElement('div');row.className='syrow';
+      if(key){
+        const st=data.stores[key],c=mergeShop(st,rs,true);
+        row.innerHTML='<div class="sn">'+esc(st.name)+'</div><div class="ss">'+mergeWords(c)+((rs.sections&&!(st.sections||[]).length)?' · shop map included':'')+'</div>';
+      }else{
+        const n=(rs.items||[]).filter(x=>!x.d).length;
+        row.innerHTML='<div class="sn">'+esc(rs.name)+'</div><div class="ss">This is not one of your shops. '+n+(n===1?' item':' items')+' to buy there'+(rs.sections?', with its shop map':'')+'.</div>'+
+          '<select data-i="'+i+'" class="need"><option value="">Choose what to do…</option><option value="new">Create the shop “'+esc(rs.name)+'”</option>'+
+          Object.keys(data.stores).map(k=>'<option value="k:'+k+'">Put the items in '+esc(data.stores[k].name)+'</option>').join('')+'<option value="skip">Leave this shop out</option></select>';
+        row.querySelector('select').onchange=e=>e.target.classList.toggle('need',!e.target.value);
+      }
+      el.appendChild(row);
+    });
+    const web=!isStandalone();
+    document.getElementById('syCopy').style.display=web?'':'none';
+    document.getElementById('syNote').textContent=web?'This opened in the browser. If you use Aisle from your Home Screen, tap Copy the link, open Aisle there, and choose Add a list → Paste from clipboard.':'';
+    document.getElementById('syncBg').classList.add('open');
+  }
+  async function syncCopy(){
+    try{await navigator.clipboard.writeText(appUrl()+'#l='+syncIn.packed);flash('Link copied');}catch(e){flash('Could not copy the link here');}
+  }
+  function applySync(){
+    if(!syncIn)return;
+    const pl=syncIn.payload,choice={};let missing=null;
+    document.querySelectorAll('#syList select').forEach(sel=>{choice[sel.dataset.i]=sel.value;if(!sel.value&&!missing)missing=pl.shops[+sel.dataset.i].name;});
+    if(missing){flash('Choose what to do with “'+missing+'”');return;}
+    const before=JSON.stringify(data),tot={add:0,bought:0,back:0,upd:0,rem:0},touched=[];
+    pl.shops.forEach((rs,i)=>{
+      let key=findStoreByName(rs.name);
+      if(!key){
+        const ch=choice[i];if(ch==='skip'||!ch)return;
+        if(ch==='new'){key=slug(rs.name);data.stores[key]={name:rs.name,items:[],freq:[],hist:{}};}else key=ch.slice(2);
+      }
+      const st=data.stores[key];if(!st)return;
+      const c=mergeShop(st,rs,false);for(const f in tot)tot[f]+=c[f];touched.push(key);
+      if(rs.sections&&!(st.sections||[]).length){st.sections=rs.sections;st.secOf=Object.assign({},rs.secOf||{},st.secOf||{});if(rs.plan&&!planOf(st))st.plan=rs.plan;}
+      if(rs.loc&&!st.loc)st.loc={lat:rs.loc.lat,lng:rs.loc.lng,acc:0};
+      st.items.forEach(it=>{if(it.proj&&!data.projects.some(pr=>pr.name===it.proj))data.projects.push({name:it.proj,color:(pl.projs&&pl.projs[it.proj])||projColors[data.projects.length%projColors.length]});});
+    });
+    if(pl.proj&&touched.length&&!data.projects.some(pr=>pr.name===pl.proj))data.projects.push({name:pl.proj,color:(pl.projs&&pl.projs[pl.proj])||projColors[data.projects.length%projColors.length]});
+    saveQuiet();syncIn=null;
+    document.getElementById('syncBg').classList.remove('open');
+    if(pl.proj&&data.projects.some(pr=>pr.name===pl.proj))openProj(pl.proj);else if(touched.length===1)openStore(touched[0]);else go('stores');
+    flashUndo(touched.length?'Updated: '+mergeWords(tot).toLowerCase():'Nothing was changed',()=>{data=JSON.parse(before);saveQuiet();applyTheme();go('entry');});
   }
 
   let scanStream=null,scanTimer=null,scanBusy=false;
@@ -1585,8 +1770,8 @@
         scanBusy=true;
         try{
           const packed=packedFrom(hit.data);
-          const text=packed?await unpackText(packed):hit.data;
-          if(parseList(text).length&&(packed||/aisle list/i.test(text))){closeScan();intoReview(text);}
+          if(packed){closeScan();await receivePacked(packed,'scan');}
+          else if(/aisle list/i.test(hit.data)&&parseList(hit.data).length){closeScan();intoReview(hit.data);}
           else note.textContent='That code is not an Aisle list. Try the code on the other phone.';
         }catch(e){note.textContent='That code could not be read. Ask for the list as a message.';}
         scanBusy=false;

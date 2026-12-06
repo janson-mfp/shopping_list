@@ -77,15 +77,25 @@ A shop with aisles can also have a drawn plan: gear on the shop, then **Floor pl
 
 ## Sharing a list
 
-There is no server, so lists do not sync live. A list is handed over in one of two ways. In a shop or project, tap **Send this list** / **Send this project**:
+There is no server, so nothing syncs by itself. Two phones bring each other up to date by sending updates, in either direction. In a shop or project, tap **Send this list** / **Send this project**:
 
-- **Send as a message.** The list goes out as plain text in any message app. The other person copies the message and taps **Add a list: paste or scan** in their Aisle.
-- **Send a link (AirDrop).** Opens the phone's share sheet with a link that has the list packed inside it. Pick AirDrop for someone nearby, or any other app. Opening the link shows the list, ready to add.
-- **Show a QR code.** For someone next to you. The code holds a link to the app with the list packed inside it, so it works offline. They scan it in their Aisle with **Add a list → Scan a QR code**, or with their phone's own camera.
+- **Send an update (AirDrop, Messages…).** A link with the list packed inside it, handed to the phone's share sheet. For someone who also uses Aisle.
+- **Show a QR code.** The same update for someone next to you. They scan it with **Add a list → Scan a QR code**, or with their phone's camera.
+- **Send as plain text.** Readable by anyone. On the other side it only adds the items that are left to buy.
 
-Scanning with the phone's camera opens the link in the browser, which keeps its lists separately from an Aisle on the Home Screen. The page says so and offers **Copy the list**, to paste into the Home Screen app.
+**What an update does**
 
-Shops and the project named in the list are created if they are missing. Adding an updated list again only adds what is new. A very long list does not fit in one QR code; send it as a message.
+- It covers only the shop (or the project's items) you sent. Nothing else on the other phone is touched.
+- The other phone sees a summary first, for example "Willys: 1 new, 1 bought, 1 changed, 1 removed", and then taps **Update my lists**.
+- If the shop does not exist there, the app asks: create it, put the items in an existing shop, or leave it out. A new shop also gets the sender's aisles, floor plan and location.
+- For each item the later change wins. Every item remembers when it last changed, and removed items are remembered for 60 days, so an old update cannot undo newer changes.
+- **Undo** is offered after an update.
+
+**Browser and Home Screen**
+
+A link opens in the browser, which keeps its lists separately from an Aisle on the Home Screen. The page says so and offers **Copy the link**; pasting that link into **Add a list** in the Home Screen app opens the same update there.
+
+Plain text that names a shop the phone does not have asks before creating it.
 
 ## Appearance
 
