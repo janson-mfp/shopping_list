@@ -67,10 +67,13 @@ A shop with aisles can also have a drawn plan: gear on the shop, then **Floor pl
 - **Where you are** is taken from the last thing you ticked off, or the entrance at the start of a trip. The phone does not sense your position indoors.
 - Tap any aisle on the map to see its items. Items with no aisle, or in an aisle that is not drawn, stay in the list and are counted under the map.
 
-## Shop settings, undo
+## Shop settings, bought items, history, undo
 
-- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its location, delete.
-- Ticking off, deleting an item and starting a new trip show **Undo** for a few seconds.
+- The gear on a shop opens **Shop settings**: rename the shop, its aisles, its floor plan, its location, delete.
+- **Bought items fold away.** Ticked items collapse into one line, "3 in the cart". Open it to see them, **Remove bought items**, or **Put all back on the list** for the next trip. A project works the same way.
+- **History.** Everything ticked off is remembered. **Bought here before** in a shop shows that shop's history, and **Recently bought** on the Shops screen shows all of it. The **+** on a row puts the item back on its shop's list.
+- Ticking off, deleting an item, removing bought items and putting them back show **Undo** for a few seconds.
+- In the app's **Settings**, the location options are folded under one button.
 
 ## Sharing a list
 

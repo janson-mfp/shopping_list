@@ -228,6 +228,14 @@
   .scanwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .scanwrap .frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:14px;pointer-events:none;}
   .recvlist{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14px;line-height:1.5;max-height:26vh;overflow-y:auto;white-space:pre-wrap;margin-bottom:12px;}
+  .cartbar{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:14px 20px;border:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card-alt);color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;}
+  .cartacts{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px 4px;}
+  .cartacts .tool{flex:1;white-space:nowrap;}
+  .cartlink{display:block;width:100%;border:none;background:none;color:var(--spruce-text);font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 20px;text-align:left;cursor:pointer;}
+  .histrow .hn{flex:1;min-width:0;}
+  .hadd{flex:0 0 auto;width:34px;height:34px;margin-left:12px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--spruce-text);font-size:19px;line-height:1;cursor:pointer;}
+  .hadd:active{background:var(--press);}
+  .foldbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;}
 </style>
 </head>
 <body>
@@ -262,7 +270,7 @@
 
   <div class="screen" id="history">
     <header class="bar">
-      <div class="hleft"><button class="back" onclick="go('stores')">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">History</div><h1>Recently bought</h1></div>
+      <div class="hleft"><button class="back" id="histBack" onclick="closeHistory()">&#8249; Shops</button><div class="eyebrow" style="margin-top:4px">History</div><h1 id="histTitle">Recently bought</h1></div>
     </header>
     <div id="histList"></div>
     <div id="histEmpty"></div>
@@ -288,7 +296,6 @@
     <div class="freq" id="freqWrap"><h3>Frequently bought here</h3><div class="chips" id="freqChips"></div></div>
     <div class="footbar">
       <button class="reset" onclick="sendShop()">Send this list</button>
-      <button class="reset" onclick="resetStore()">Start a new trip &#8212; uncheck all</button>
     </div>
   </div>
 
@@ -383,10 +390,12 @@
         <div class="seg" id="themeSeg"><button data-t="auto" onclick="setTheme('auto')">Auto</button><button data-t="light" onclick="setTheme('light')">Light</button><button data-t="dark" onclick="setTheme('dark')">Dark</button></div>
         <div class="pvw" style="margin:-4px 0 0">Auto follows your phone&#8217;s light or dark setting.</div></div>
       <div class="field"><label>Location</label>
+        <button class="tool foldbtn" id="locMore" onclick="toggleLocMore()" style="width:100%"><span id="locSum">On</span><span id="locArrow">&#9662;</span></button>
+        <div id="locPanel" style="display:none;margin-top:12px">
         <div class="pvw" id="locStatus" style="margin:0 0 10px"></div>
         <div class="pvw" style="margin:0 0 8px">Counts as &#8220;at the shop&#8221; within:</div>
         <div class="seg" id="radSeg"><button data-r="100" onclick="setRadius(100)">100 m</button><button data-r="200" onclick="setRadius(200)">200 m</button><button data-r="400" onclick="setRadius(400)">400 m</button></div>
-        <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div>
+        <button class="tool" id="locToggle" onclick="toggleLoc()" style="width:100%">Turn off location</button></div></div>
       <div class="field"><label>Backup</label>
         <div class="pvw" id="savedNote" style="margin:0 0 10px">Everything you add is saved on this device.</div>
         <div class="entrytools">
@@ -592,9 +601,9 @@
   }
 
   // --- history: log an item when it's bought (checked off) ---
-  function logHistory(name,storeName){
+  function logHistory(name,storeName,key){
     data.history=data.history||[];
-    data.history.unshift({n:name,store:storeName,t:Date.now()});
+    data.history.unshift({n:name,store:storeName,k:key||'',t:Date.now()});
     if(data.history.length>200)data.history.length=200;
   }
 
@@ -636,20 +645,39 @@
     const re={};keys.forEach(k=>re[k]=data.stores[k]);data.stores=re;
     save();renderStores();}
 
-  function openHistory(){renderHistory();go('history');}
+  let histShop=null;
+  function histMatch(e,key){const st=data.stores[key];return !!st&&(e.k===key||(!e.k&&e.store===st.name));}
+  function openHistory(key){
+    histShop=(key&&data.stores[key])?key:null;
+    document.getElementById('histTitle').textContent=histShop?'Bought at '+data.stores[histShop].name:'Recently bought';
+    document.getElementById('histBack').innerHTML=histShop?'&#8249; Back to list':'&#8249; Shops';
+    renderHistory();go('history');
+  }
+  function closeHistory(){if(histShop&&data.stores[histShop])openStore(histShop);else go('stores');}
+  function histAdd(e){
+    const key=(e.k&&data.stores[e.k])?e.k:findStoreByName(e.store||'');
+    if(!key){flash('That shop no longer exists');return;}
+    const st=data.stores[key],ex=st.items.find(i=>i.n.toLowerCase()===e.n.toLowerCase());
+    if(ex&&!ex.d){flash('Already on the list at '+st.name);return;}
+    if(ex)ex.d=false;else st.items.unshift({n:e.n,q:1,note:'',proj:'',d:false});
+    st.hist=st.hist||{};st.hist[e.n]=(st.hist[e.n]||0)+1;save();flash('Added to '+st.name);
+  }
   function renderHistory(){
     const el=document.getElementById('histList');el.innerHTML='';
-    const h=data.history||[];
+    const h=(data.history||[]).filter(e=>!histShop||histMatch(e,histShop));
     document.getElementById('histEmpty').innerHTML=h.length?'':'<div class="empty">Nothing bought yet. Items you check off will show up here.</div>';
     if(!h.length)return;
     h.forEach(e=>{
       const row=document.createElement('div');row.className='histrow';
-      row.innerHTML='<span class="hn">'+esc(e.n)+'</span><span class="hmeta">'+esc(e.store||'')+' &#183; '+timeAgo(e.t)+'</span>';
+      row.innerHTML='<span class="hn">'+esc(e.n)+'</span><span class="hmeta">'+(histShop?'':esc(e.store||'')+' &#183; ')+timeAgo(e.t)+'</span><button class="hadd" aria-label="Add to the list again">+</button>';
+      row.querySelector('.hadd').onclick=()=>histAdd(e);
       el.appendChild(row);
     });
-    const clr=document.createElement('button');clr.className='clearhist';clr.textContent='Clear history';
-    clr.onclick=()=>{if(confirm('Clear your purchase history?')){data.history=[];save();renderHistory();}};
-    el.appendChild(clr);
+    if(!histShop){
+      const clr=document.createElement('button');clr.className='clearhist';clr.textContent='Clear history';
+      clr.onclick=()=>{if(confirm('Clear your purchase history?')){data.history=[];save();renderHistory();}};
+      el.appendChild(clr);
+    }
   }
   function timeAgo(t){if(!t)return'';const s=Math.floor((Date.now()-t)/1000);
     if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m ago';
@@ -671,7 +699,8 @@
     });
   }
 
-  function openStore(key){currentStore=key;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
+  let cartOpen=false,projCartOpen=false;
+  function openStore(key){currentStore=key;cartOpen=false;document.getElementById('sdTitle').textContent=data.stores[key].name;renderStoreItems();go('storeDetail');}
   function renderStoreItems(){
     const s=data.stores[currentStore];const el=document.getElementById('sdItems');el.innerHTML='';updateLocBtn();
     const active=sortedActive(s,s.items.filter(i=>!i.d)),done=s.items.filter(i=>i.d);
@@ -698,7 +727,21 @@
         el.appendChild(h);g.items.forEach(it=>el.appendChild(itemRow(it,'store')));
       });
     }
-    if(done.length){const d=document.createElement('div');d.className='divider';d.textContent='In the cart';el.appendChild(d);done.forEach(it=>el.appendChild(itemRow(it,'store')));}
+    if(done.length){
+      // bought items fold away into one line; open it to see them, clear them, or put them back
+      const bar=document.createElement('button');bar.className='cartbar';
+      bar.innerHTML='<span>&#10003; '+done.length+' in the cart</span><span>'+(cartOpen?'Hide &#9652;':'Show &#9662;')+'</span>';
+      bar.onclick=()=>{cartOpen=!cartOpen;renderStoreItems();};el.appendChild(bar);
+      if(cartOpen){
+        done.forEach(it=>el.appendChild(itemRow(it,'store')));
+        const act=document.createElement('div');act.className='cartacts';
+        act.innerHTML='<button class="tool" id="cartClear">Remove bought items</button><button class="tool" id="cartBack">Put all back on the list</button>';
+        el.appendChild(act);
+        act.querySelector('#cartClear').onclick=clearBought;act.querySelector('#cartBack').onclick=resetStore;
+      }
+    }
+    const hl=document.createElement('button');hl.className='cartlink';hl.innerHTML='Bought here before &#8250;';hl.onclick=()=>openHistory(currentStore);
+    if((data.history||[]).some(e=>histMatch(e,currentStore)))el.appendChild(hl);
     const chips=document.getElementById('freqChips');chips.innerHTML='';
     const names=s.items.map(i=>i.n.toLowerCase());
     const hist=s.hist||{};
@@ -711,7 +754,7 @@
       chips.appendChild(c);
     });
   }
-  function openProj(p){currentProj=p;document.getElementById('pdTitle').textContent=p;renderProjItems();go('projDetail');}
+  function openProj(p){currentProj=p;projCartOpen=false;document.getElementById('pdTitle').textContent=p;renderProjItems();go('projDetail');}
   function renderProjItems(){
     const el=document.getElementById('pdItems');el.innerHTML='';let openTotal=0;
     const groups=[];
@@ -737,12 +780,19 @@
       el.insertAdjacentHTML('beforeend','<div class="route">No route yet<small>Open each shop and tap Set location.</small></div>');
     }
     groups.forEach(g=>{
+      if(!g.open)return;                                       // a shop with nothing left to buy needs no heading
       const h=document.createElement('div');h.className='grouphdr';
       h.innerHTML='<span class="gname">'+(g.key in rank?'<span class="stop">'+(rank[g.key]+1)+'</span>':'')+esc(data.stores[g.key].name)+'</span><span class="gcount">'+(g.key in leg?legText(leg[g.key])+' · ':'')+g.open+' left</span>';
       el.appendChild(h);
       sortedActive(data.stores[g.key],g.items.filter(i=>!i.d)).forEach(it=>el.appendChild(itemRow(it,'proj')));
-      g.items.filter(i=>i.d).forEach(it=>el.appendChild(itemRow(it,'proj')));
     });
+    const bought=[];groups.forEach(g=>g.items.forEach(i=>{if(i.d)bought.push(i);}));
+    if(bought.length){
+      const bar=document.createElement('button');bar.className='cartbar';
+      bar.innerHTML='<span>&#10003; '+bought.length+' bought</span><span>'+(projCartOpen?'Hide &#9652;':'Show &#9662;')+'</span>';
+      bar.onclick=()=>{projCartOpen=!projCartOpen;renderProjItems();};el.appendChild(bar);
+      if(projCartOpen)bought.forEach(it=>el.appendChild(itemRow(it,'proj')));
+    }
   }
 
   function itemRow(it,context){
@@ -770,7 +820,7 @@
       const key=context==='store'?currentStore:findStoreKey(it),st=data.stores[key];
       if(it.d){it.d=false;save();rerenderActive();return;}
       const snap={rank:Object.assign({},st.rank||{}),lastTick:st.lastTick?Object.assign({},st.lastTick):null};
-      it.d=true;learnTick(st,it);logHistory(it.n,st.name);save();rerenderActive();
+      it.d=true;learnTick(st,it);logHistory(it.n,st.name,key);save();rerenderActive();
       flashUndo(it.n+' is in the cart',()=>{
         it.d=false;st.rank=snap.rank;st.lastTick=snap.lastTick;
         const h=data.history;if(h&&h[0]&&h[0].n===it.n&&Date.now()-h[0].t<15000)h.shift();
@@ -786,6 +836,7 @@
     else if(id==='projDetail')renderProjItems();
     else if(id==='stores')renderStores();
     else if(id==='projects')renderProjects();
+    else if(id==='history')renderHistory();
     else if(id==='planView'&&data.stores[currentStore])renderPlanView();
   }
 
@@ -883,6 +934,11 @@
     if(!was.length){flash('Nothing checked off yet');return;}
     const lt=s.lastTick;s.items.forEach(i=>i.d=false);s.lastTick=null;save();renderStoreItems();
     flashUndo('Fresh list ready',()=>{was.forEach(i=>i.d=true);s.lastTick=lt||null;save();rerenderActive();});
+  }
+  function clearBought(){
+    const s=data.stores[currentStore],before=s.items.slice(),n=before.filter(i=>i.d).length;if(!n)return;
+    s.items=s.items.filter(i=>!i.d);cartOpen=false;save();renderStoreItems();
+    flashUndo('Removed '+n+(n===1?' bought item':' bought items'),()=>{s.items=before;save();rerenderActive();});
   }
   function deleteStore(){if(confirm('Delete '+data.stores[currentStore].name+' and its list?')){closeShopSheet();delete data.stores[currentStore];save();go('stores');}}
   function deleteProj(){if(confirm('Delete project "'+currentProj+'"? Items stay in their shops, just untagged.')){
@@ -1771,10 +1827,15 @@
     }catch(e){setVer('Version '+APP_VERSION+'. Could not check right now. The app keeps working as it is.');updating=false;}
   }
 
-  function openMore(){updateBackupNote();updateLocStatus();applyTheme();if(!updating)setVer('Version '+APP_VERSION+'.');document.getElementById('moreBg').classList.add('open');}
+  function toggleLocMore(show){
+    const pn=document.getElementById('locPanel'),open=(typeof show==='boolean')?show:pn.style.display==='none';
+    pn.style.display=open?'':'none';document.getElementById('locArrow').innerHTML=open?'&#9652;':'&#9662;';
+  }
+  function openMore(){toggleLocMore(false);updateBackupNote();updateLocStatus();applyTheme();if(!updating)setVer('Version '+APP_VERSION+'.');document.getElementById('moreBg').classList.add('open');}
   function updateLocStatus(){
     const st=document.getElementById('locStatus'),tg=document.getElementById('locToggle');if(!st||!tg)return;
     const on=wantLoc();tg.textContent=on?'Turn off location':'Turn on location';
+    document.getElementById('locSum').textContent=on?'On \u00b7 arrived within '+atRadius()+' m':'Off';
     document.querySelectorAll('#radSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.r===atRadius()));
     const n=Object.keys(data.stores).filter(k=>data.stores[k].loc).length;
     let msg;
