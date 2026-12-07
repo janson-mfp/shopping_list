@@ -179,6 +179,9 @@
   .seg{display:flex;gap:8px;margin-bottom:12px;}
   .seg button{flex:1;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;}
   .seg button.on{background:var(--spruce);border-color:var(--spruce);color:#fff;}
+  .routepick{padding:14px 20px 0;}
+  .routepick .seg{margin-bottom:8px;}
+  .routenote{font-size:13px;color:var(--muted);line-height:1.4;}
   .mapwrap{flex:1;position:relative;min-height:320px;z-index:0;background:#E9E6DF;}
   #map{position:absolute;inset:0;}
   .mappin{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--spruce);background:rgba(47,93,80,.18);pointer-events:none;z-index:900;box-shadow:0 0 0 2px rgba(255,255,255,.9);}
@@ -242,6 +245,12 @@
   .syrow .ss{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45;}
   .syrow select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--card);}
   .syrow select.need{border-color:var(--danger);background:var(--danger-soft);}
+  .planwrap{overflow-x:auto;margin:12px 20px 16px;-webkit-overflow-scrolling:touch;}
+  .planwrap .plangrid{margin:0;}
+  .plansize{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
+  .plansize .tool{padding:11px 8px;font-size:13px;}
+  .mapwrap2{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .planmap.big{max-height:none;}
 </style>
 </head>
 <body>
@@ -760,6 +769,12 @@
       // grouped by aisle, in the order the aisles are walked; items with no aisle yet come first
       const groups=[];
       active.forEach(it=>{const id=secFor(s,it.n)||'';let g=groups.find(x=>x.id===id);if(!g){g={id:id,items:[]};groups.push(g);}g.items.push(it);});
+      if(planHasBlocks(s)&&s.plan.route==='fast'){
+        // shortest walk is chosen for this shop: the aisles come in that order here too (aisles that are not drawn come last)
+        const info=planInfo(s);planOrder(s,info,planStart(s,info));
+        const at=g=>{if(!g.id)return -1;const i=info.todo.indexOf(g.id);return i>-1?i:1000+secs.findIndex(x=>x.id===g.id);};
+        groups.sort((a,b)=>at(a)-at(b));
+      }
       const placed=groups.filter(g=>g.id),nm=id=>secs.find(x=>x.id===id).name;
       if(placed.length){
         const nx=placed[0];
@@ -1040,14 +1055,14 @@
   }
   // ================= FLOOR PLAN =================
   // A plan is a small grid. A cell is empty floor, the entrance ('in'), the checkout ('out') or part of an aisle (its id).
-  const PLAN_SIZES={small:[6,8],medium:[8,10],large:[10,12]};
+  const PLAN_LIMIT={cols:24,rows:40,min:3};
   const STEP4=[[1,0],[-1,0],[0,1],[0,-1]];
   function planOf(st){return (st&&st.plan&&st.plan.cells)?st.plan:null;}
   function planHasBlocks(st){
     const p=planOf(st);if(!p)return false;const ids=(st.sections||[]).map(x=>x.id);
     return Object.keys(p.cells).some(k=>ids.indexOf(p.cells[k])>-1);
   }
-  let planTool='in',planSel=null;
+  let planTool='in',planSel=null,planBig=false;
   function openPlan(){closeShopSheet();const st=data.stores[currentStore];if(!st)return;if(planHasBlocks(st))openPlanView();else openPlanEdit();}
   function openPlanEdit(){
     const st=data.stores[currentStore];if(!st)return;
@@ -1069,22 +1084,24 @@
       return;
     }
     const p=st.plan;
-    const tools=[['in','Entrance'],['out','Checkout']].concat(secs.map((x,i)=>[x.id,(i+1)+' '+x.name])).concat([['','Erase']]);
-    const sizeKey=Object.keys(PLAN_SIZES).find(k=>PLAN_SIZES[k][0]===p.cols&&PLAN_SIZES[k][1]===p.rows)||'';
+    const tools=[['move','Scroll'],['in','Entrance'],['out','Checkout']].concat(secs.map((x,i)=>[x.id,(i+1)+' '+x.name])).concat([['','Erase']]);
     let h='<div class="planbar">'+tools.map(t=>'<button class="ptool'+(planTool===t[0]?' on':'')+'" data-tool="'+t[0]+'">'+esc(t[1])+'</button>').join('')+'</div>';
-    h+='<div class="hint" style="font-style:normal;padding-top:12px">Pick what to place, then tap or drag on the grid. Leave the walkways empty.</div>';
-    h+='<div class="plangrid" id="planGrid" style="grid-template-columns:repeat('+p.cols+',1fr)">';
+    h+='<div class="hint" style="font-style:normal;padding-top:12px">Pick what to place, then tap or drag on the grid. Leave the walkways empty. Pick Scroll to move around a big plan without drawing.</div>';
+    h+='<div class="planwrap"><div class="plangrid" id="planGrid" style="grid-template-columns:repeat('+p.cols+',minmax(30px,1fr));min-width:'+(p.cols*32)+'px">';
     for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){const lk=cellLook(st,p.cells[c+','+r]);h+='<div class="'+lk.cls+'" data-c="'+c+'" data-r="'+r+'">'+lk.label+'</div>';}
-    h+='</div><div style="padding:0 20px 20px"><div class="pvw" style="margin:0 0 8px">Grid size</div><div class="seg" id="planSize">'+
-      Object.keys(PLAN_SIZES).map(k=>'<button class="'+(k===sizeKey?'on':'')+'" data-k="'+k+'">'+cap(k)+'</button>').join('')+'</div><button class="textbtn" id="planClear">Clear the plan</button></div>';
+    h+='</div></div><div style="padding:0 20px 20px"><div class="pvw" id="planDims" style="margin:0 0 8px">Plan size: '+p.cols+' wide, '+p.rows+' long</div><div class="plansize">'+
+      [['rt','+ Row at the top'],['rb','+ Row at the bottom'],['cl','+ Column on the left'],['cr','+ Column on the right'],['r-','\u2212 Last row'],['c-','\u2212 Last column']]
+        .map(a=>'<button class="tool" data-rs="'+a[0]+'">'+a[1]+'</button>').join('')+'</div><button class="textbtn" id="planClear">Clear the plan</button></div>';
     el.innerHTML=h;
-    el.querySelectorAll('.ptool').forEach(b=>b.onclick=()=>{planTool=b.dataset.tool;el.querySelectorAll('.ptool').forEach(x=>x.classList.toggle('on',x===b));});
-    el.querySelectorAll('#planSize button').forEach(b=>b.onclick=()=>setPlanSize(b.dataset.k));
+    const applyTouch=()=>{const g=document.getElementById('planGrid');if(g)g.style.touchAction=planTool==='move'?'auto':'none';};
+    el.querySelectorAll('.ptool').forEach(b=>b.onclick=()=>{planTool=b.dataset.tool;el.querySelectorAll('.ptool').forEach(x=>x.classList.toggle('on',x===b));applyTouch();});
+    el.querySelectorAll('.plansize button').forEach(b=>b.onclick=()=>planResize(b.dataset.rs));
+    applyTouch();
     document.getElementById('planClear').onclick=()=>{if(confirm('Remove everything from this plan?')){st.plan.cells={};save();renderPlanEdit();}};
     const grid=document.getElementById('planGrid');let painting=false;
     const paintAt=(x,y)=>{const t=document.elementFromPoint(x,y);if(t&&t.classList&&t.classList.contains('pcell')&&grid.contains(t))paintCell(+t.dataset.c,+t.dataset.r,t);};
     const stop=()=>{if(painting){painting=false;save();}};
-    grid.addEventListener('pointerdown',e=>{painting=true;e.preventDefault();paintAt(e.clientX,e.clientY);});
+    grid.addEventListener('pointerdown',e=>{if(planTool==='move')return;painting=true;e.preventDefault();paintAt(e.clientX,e.clientY);});
     grid.addEventListener('pointermove',e=>{if(painting){e.preventDefault();paintAt(e.clientX,e.clientY);}});
     grid.addEventListener('pointerup',stop);grid.addEventListener('pointercancel',stop);
   }
@@ -1102,10 +1119,29 @@
     if(planTool==='')delete p.cells[k];else p.cells[k]=planTool;
     const lk=cellLook(st,p.cells[k]);elm.className=lk.cls;elm.textContent=lk.label;
   }
-  function setPlanSize(k){
-    const st=data.stores[currentStore],p=st.plan,sz=PLAN_SIZES[k];if(!sz)return;
-    p.cols=sz[0];p.rows=sz[1];
-    for(const kk in p.cells){const xy=kk.split(',').map(Number);if(xy[0]>=p.cols||xy[1]>=p.rows)delete p.cells[kk];}
+  // grow or shrink the plan one row or column at a time; adding at the top or left moves everything along
+  function planResize(what){
+    const st=data.stores[currentStore],p=st.plan,L=PLAN_LIMIT;
+    const shift=(dc,dr)=>{const out={};for(const k in p.cells){const xy=k.split(',').map(Number);out[(xy[0]+dc)+','+(xy[1]+dr)]=p.cells[k];}p.cells=out;};
+    const used=test=>Object.keys(p.cells).some(k=>{const xy=k.split(',').map(Number);return test(xy[0],xy[1]);});
+    const drop=test=>{for(const k in p.cells){const xy=k.split(',').map(Number);if(test(xy[0],xy[1]))delete p.cells[k];}};
+    if(what==='rt'||what==='rb'){
+      if(p.rows>=L.rows){flash('That is as long as a plan can be');return;}
+      p.rows++;if(what==='rt')shift(0,1);
+    }else if(what==='cl'||what==='cr'){
+      if(p.cols>=L.cols){flash('That is as wide as a plan can be');return;}
+      p.cols++;if(what==='cl')shift(1,0);
+    }else if(what==='r-'){
+      if(p.rows<=L.min)return;
+      const last=(c,r)=>r===p.rows-1;
+      if(used(last)&&!confirm('The last row has things on it. Remove it anyway?'))return;
+      drop(last);p.rows--;
+    }else if(what==='c-'){
+      if(p.cols<=L.min)return;
+      const last=(c,r)=>c===p.cols-1;
+      if(used(last)&&!confirm('The last column has things on it. Remove it anyway?'))return;
+      drop(last);p.cols--;
+    }
     save();renderPlanEdit();
   }
 
@@ -1141,15 +1177,132 @@
   function floorRoute(info,start){
     let cur=start;const pts=[];if(cur)pts.push(cur);
     info.todo.forEach(id=>{
-      const acc=info.access(id),path=(cur&&acc.length)?planWalk(info,cur,acc):null;
+      const at=info.stand&&info.stand[id],acc=info.access(id),path=(cur&&acc.length)?planWalk(info,cur,at?[at]:acc):null;
       if(path){path.slice(1).forEach(c=>pts.push(c));cur=path[path.length-1];}
-      else{cur=acc.length?acc[0]:info.cellsOf[id][0];pts.push(cur);}                          // no way through on this plan: draw a straight hop
+      else{cur=at||(acc.length?acc[0]:info.cellsOf[id][0]);pts.push(cur);pts.hops=(pts.hops||0)+1;}   // no way through on this plan: draw a straight hop
     });
     if(info.outC){
       const path=cur?planWalk(info,cur,[info.outC]):null;
-      if(path)path.slice(1).forEach(c=>pts.push(c));else pts.push(info.outC);
+      if(path)path.slice(1).forEach(c=>pts.push(c));else{pts.push(info.outC);pts.hops=(pts.hops||0)+1;}
     }
     return pts;
+  }
+  // you are where you last ticked something (within this trip); otherwise at the entrance
+  function planStart(st,info){
+    let start=info.inC;const lt=st.lastTick;
+    if(lt&&Date.now()-lt.t<45*60000){const id=secFor(st,lt.n);if(id&&info.cellsOf[id]){const acc=info.access(id);if(acc.length){const w=info.inC?planWalk(info,info.inC,acc):null;start=w?w[w.length-1]:acc[0];}}}
+    return start;
+  }
+  // Works out the walk on the plan, counted in squares, from where you are, past every aisle with items left, to the checkout.
+  // It always picks the best square to stand on at each aisle. With fast=true it also picks the order of the aisles.
+  function planSolve(info,start,fast,exactMax){
+    const ids=info.todo,n=ids.length,p=info.p,W=p.cols,H=p.rows,N=W*H,BAD=2000;
+    const EX=exactMax===undefined?9:exactMax;
+    if(!n)return {order:[],stand:{},cost:0,own:0};
+    const fr=new Uint8Array(N),q=new Int32Array(N);
+    for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(info.free(c,r))fr[r*W+c]=1;
+    const bfs=src=>{                                                       // squares to walk from one square to every other, never through shelves
+      const d=new Int16Array(N).fill(-1);let h=0,t=0;d[src]=0;q[t++]=src;
+      while(h<t){
+        const i=q[h++],c=i%W,nd=d[i]+1;
+        if(c>0&&fr[i-1]&&d[i-1]<0){d[i-1]=nd;q[t++]=i-1;}
+        if(c<W-1&&fr[i+1]&&d[i+1]<0){d[i+1]=nd;q[t++]=i+1;}
+        if(i>=W&&fr[i-W]&&d[i-W]<0){d[i-W]=nd;q[t++]=i-W;}
+        if(i+W<N&&fr[i+W]&&d[i+W]<0){d[i+W]=nd;q[t++]=i+W;}
+      }
+      return d;
+    };
+    const cells=ids.map(id=>{const a=info.access(id);return (a.length?a:[info.cellsOf[id][0]]).map(c=>c[1]*W+c[0]);});   // the squares you can stand on at each aisle
+    const D=cells.map(cs=>cs.map(bfs));
+    const s0=start?start[1]*W+start[0]:-1,o=info.outC?info.outC[1]*W+info.outC[0]:-1;
+    const first=k=>{const m=cells[k].length,v=new Int32Array(m);if(s0>=0)for(let j=0;j<m;j++){const d=D[k][j][s0];v[j]=d<0?BAD:d;}return v;};
+    const next=(pk,pv,k)=>{                                                // best way to reach each square of aisle k, coming from aisle pk
+      const ck=cells[k],m=ck.length,v=new Int32Array(m),Dp=D[pk],pm=pv.length;
+      for(let j=0;j<m;j++){let b=1e9;const t=ck[j];for(let i=0;i<pm;i++){const d=Dp[i][t],c=pv[i]+(d<0?BAD:d);if(c<b)b=c;}v[j]=b;}
+      return v;
+    };
+    const tail=(k,j)=>{if(o<0)return 0;const d=D[k][j][o];return d<0?BAD:d;};
+    const end=(k,v)=>{let b=1e9;for(let j=0;j<v.length;j++){const c=v[j]+tail(k,j);if(c<b)b=c;}return b;};
+    const cost=order=>{let v=first(order[0]);for(let i=1;i<order.length;i++)v=next(order[i-1],v,order[i]);return end(order[order.length-1],v);};
+    const own=ids.map((x,i)=>i),ownC=cost(own);let best=own,bestC=ownC;      // your own aisle order stays unless another order is really shorter
+    if(fast&&n>1&&n<=EX){
+      // few enough aisles to be certain: build up the best walk for every set of aisles and every aisle to end at
+      const full=(1<<n)-1,dp=new Array((full+1)*n);
+      for(let k=0;k<n;k++)dp[(1<<k)*n+k]=first(k);
+      for(let mask=1;mask<=full;mask++)for(let last=0;last<n;last++){
+        const v=dp[mask*n+last];if(!v)continue;
+        for(let k=0;k<n;k++){
+          if(mask&(1<<k))continue;
+          const w=next(last,v,k),i2=(mask|(1<<k))*n+k,cur=dp[i2];
+          if(!cur)dp[i2]=w;else for(let j=0;j<w.length;j++)if(w[j]<cur[j])cur[j]=w[j];
+        }
+      }
+      let bl=-1,bj=0,bc=1e9;
+      for(let last=0;last<n;last++){const v=dp[full*n+last];for(let j=0;j<v.length;j++){const c=v[j]+tail(last,j);if(c<bc){bc=c;bl=last;bj=j;}}}
+      if(bc<bestC){                                                        // walk it backwards to read off the order
+        const ord=[bl];let mask=full,last=bl,j=bj;
+        while(mask!==(1<<last)){
+          const pm=mask^(1<<last),want=dp[mask*n+last][j],t=cells[last][j];let found=false;
+          for(let pk=0;pk<n&&!found;pk++){
+            if(!(pm&(1<<pk)))continue;const pv=dp[pm*n+pk];if(!pv)continue;
+            for(let i=0;i<pv.length;i++){const d=D[pk][i][t];if(pv[i]+(d<0?BAD:d)===want){ord.unshift(pk);mask=pm;last=pk;j=i;found=true;break;}}
+          }
+          if(!found)break;
+        }
+        if(ord.length===n){best=ord;bestC=bc;}
+      }
+    }else if(fast&&n>EX){
+      // very many aisles: start from the better of your own order and "always the nearest aisle", then keep moving one aisle or turning a stretch around while it gets shorter
+      const nn=[],used=new Uint8Array(n);let v=null,pk=-1;
+      for(let s=0;s<n;s++){
+        let bk=-1,bv=null,bm=1e9;
+        for(let k=0;k<n;k++){if(used[k])continue;const w=pk<0?first(k):next(pk,v,k);let m=1e9;for(let j=0;j<w.length;j++)if(w[j]<m)m=w[j];if(m<bm){bm=m;bk=k;bv=w;}}
+        used[bk]=1;nn.push(bk);v=bv;pk=bk;
+      }
+      const tidy=seed=>{                                                    // returns the best order reachable from this starting order
+        let o=seed,oc=cost(o),better=true,rounds=0;
+        while(better&&rounds++<10){
+          better=false;
+          for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+            if(i===j)continue;
+            const a=o.slice(),m=a.splice(i,1)[0];a.splice(j,0,m);let c=cost(a);
+            if(c<oc){o=a;oc=c;better=true;continue;}
+            if(i<j){
+              const b=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));c=cost(b);if(c<oc){o=b;oc=c;better=true;continue;}
+              const w=o.slice();w[i]=o[j];w[j]=o[i];c=cost(w);if(c<oc){o=w;oc=c;better=true;}
+            }
+          }
+        }
+        return [o,oc];
+      };
+      (n>12?[own,nn]:[own,nn,nn.slice().reverse()]).forEach(seed=>{const r=tidy(seed);if(r[1]<bestC){best=r[0];bestC=r[1];}});
+    }
+    // the best square to stand on at each aisle, for the order that was chosen
+    const vs=[first(best[0])];for(let i=1;i<n;i++)vs.push(next(best[i-1],vs[i-1],best[i]));
+    const stand={};let j=0,b=1e9;
+    for(let x=0;x<vs[n-1].length;x++){const c=vs[n-1][x]+tail(best[n-1],x);if(c<b){b=c;j=x;}}
+    for(let i=n-1;i>=0;i--){
+      const k=best[i],t=cells[k][j];stand[ids[k]]=[t%W,(t-t%W)/W];
+      if(i>0){const pk=best[i-1],pv=vs[i-1],want=vs[i][j];let pj=0;for(let x=0;x<pv.length;x++){const d=D[pk][x][t];if(pv[x]+(d<0?BAD:d)===want){pj=x;break;}}j=pj;}
+    }
+    return {order:best.map(k=>ids[k]),stand:stand,cost:bestC,own:ownC,sure:n<=EX,bad:BAD};
+  }
+  // puts the aisles of info.todo in the order this shop walks them, and says how many squares the shortest walk saves
+  let planMemo={k:'',v:null};
+  function planOrder(st,info,start){
+    const fast=!!(st.plan&&st.plan.route==='fast'),res={fast:fast,saved:0,sure:true};
+    if(!info.todo.length)return res;
+    const key=JSON.stringify([st.name,fast,info.p.cols,info.p.rows,info.p.cells,info.todo,start,info.outC]);
+    if(planMemo.k!==key)planMemo={k:key,v:planSolve(info,start,fast)};
+    const v=planMemo.v;info.todo=v.order.slice();info.stand=v.stand;
+    if(v.own<v.bad)res.saved=v.own-v.cost;
+    res.sure=v.sure;
+    return res;
+  }
+  function setPlanRoute(mode){
+    const st=data.stores[currentStore];if(!st||!st.plan)return;
+    if(mode==='fast')st.plan.route='fast';else delete st.plan.route;
+    planSel=null;save();renderPlanView();
   }
   function renderPlanView(){
     const st=data.stores[currentStore],mapEl=document.getElementById('pvMap'),panel=document.getElementById('pvPanel');
@@ -1158,15 +1311,13 @@
       mapEl.innerHTML='<div class="empty" style="font-style:normal">This shop has no floor plan yet.</div><div style="padding:0 20px"><button class="tool wide" onclick="openPlanEdit()">Draw the floor plan</button></div>';
       return;
     }
-    const info=planInfo(st),p=info.p,S=40,next=info.todo[0]||null;
+    const info=planInfo(st),p=info.p,S=40,start=planStart(st,info),way=planOrder(st,info,start),next=info.todo[0]||null;
     if(planSel&&!(info.cnt[planSel]&&info.cellsOf[planSel]))planSel=null;
     const sel=planSel||next;
-    // you are where you last ticked something (within this trip); otherwise at the entrance
-    let start=info.inC;const lt=st.lastTick;
-    if(lt&&Date.now()-lt.t<45*60000){const id=secFor(st,lt.n);if(id&&info.cellsOf[id]){const acc=info.access(id);if(acc.length){const w=info.inC?planWalk(info,info.inC,acc):null;start=w?w[w.length-1]:acc[0];}}}
     const pts=floorRoute(info,start);
     const mid=c=>(c[0]*S+S/2)+','+(c[1]*S+S/2);
-    let g='<svg class="planmap" viewBox="0 0 '+(p.cols*S)+' '+(p.rows*S)+'" role="img" aria-label="Floor plan of '+esc(st.name)+'">';
+    const roomy=p.cols>10||p.rows>13;
+    let g='<div class="mapwrap2"><svg class="planmap'+(planBig&&roomy?' big':'')+'"'+(planBig&&roomy?' style="width:'+Math.max(p.cols*30,300)+'px;min-width:calc(100% - 40px)"':'')+' viewBox="0 0 '+(p.cols*S)+' '+(p.rows*S)+'" role="img" aria-label="Floor plan of '+esc(st.name)+'">';
     g+='<rect x="0.5" y="0.5" width="'+(p.cols*S-1)+'" height="'+(p.rows*S-1)+'" rx="10" style="fill:var(--card);stroke:var(--line)"/>';
     [['in',info.inC,'In'],['out',info.outC,'Out']].forEach(a=>{
       if(!a[1])return;
@@ -1190,8 +1341,14 @@
     });
     if(pts.length>1)g+='<polyline points="'+pts.map(mid).join(' ')+'" style="fill:none;stroke:var(--amber);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 8"/>';
     if(pts.length)g+='<circle cx="'+(pts[0][0]*S+S/2)+'" cy="'+(pts[0][1]*S+S/2)+'" r="7.5" style="fill:var(--amber);stroke:var(--card);stroke-width:3"/>';
-    g+='</svg>';
+    g+='</svg></div>'+(roomy?'<button class="cartlink" id="planZoom" style="padding:10px 20px 0">'+(planBig?'Fit the map on the screen':'Make the map bigger')+'</button>':'');
+    g+='<div class="routepick"><div class="seg"><button'+(way.fast?'':' class="on"')+' onclick="setPlanRoute(\'order\')">My aisle order</button><button'+(way.fast?' class="on"':'')+' onclick="setPlanRoute(\'fast\')">Shortest walk</button></div>'+
+      '<div class="routenote" id="routeNote">'+(!way.fast?'The line follows your aisles in the order you numbered them.':
+        (info.todo.length<2?'The line takes the shortest way to what is left.':
+        (way.saved?'The line takes '+(way.sure?'the shortest way':'a shorter way')+': '+way.saved+(way.saved===1?' square':' squares')+' less walking than your aisle order.':
+                   (way.sure?'Your aisle order is already the shortest way.':'No shorter way found than your aisle order.'))))+'</div></div>';
     mapEl.innerHTML=g;
+    const zb=document.getElementById('planZoom');if(zb)zb.onclick=()=>{planBig=!planBig;renderPlanView();};
     mapEl.querySelectorAll('[data-sec]').forEach(n=>n.onclick=()=>{planSel=n.getAttribute('data-sec');renderPlanView();});
     if(!info.open.length){
       panel.innerHTML='<div class="celebrate"><div class="big">&#127881;</div><div class="ct">All done at '+esc(st.name)+'</div><div class="cs">Everything on this list is in the cart.</div></div>';
@@ -1998,7 +2155,7 @@
   // ================= UPDATE ON REQUEST =================
   // The saved copy of the app never changes by itself. Tapping "Check for update" asks the server for
   // version.json, and only if it names a newer version are the files downloaded and swapped in.
-  const APP_VERSION='1.6.0';
+  const APP_VERSION='1.7.0';
   const APP_CACHE='aisle-app';
   function setVer(msg){const e=document.getElementById('verStatus');if(e)e.textContent=msg;}
   let updating=false;
