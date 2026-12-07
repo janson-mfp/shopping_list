@@ -62,9 +62,10 @@ The phone cannot tell which aisle you are standing in, since GPS is not accurate
 
 A shop with aisles can also have a drawn plan: gear on the shop, then **Floor plan**.
 
-- **Draw it.** Pick Entrance, Checkout or an aisle, then tap or drag on the grid. Leave the walkways empty. Add rows and columns one at a time, on any side, up to 24 wide and 40 long. A wide plan scrolls sideways; pick **Scroll** to move around it without drawing.
+- **Draw it.** Pick Entrance, Checkout or an aisle, then tap or drag on the grid. Leave the walkways empty. Add rows and columns one at a time, on any side, up to 24 wide and 40 long. On a big plan, slide with two fingers to move around and pinch to change the size of the squares; one finger keeps drawing. The − and + buttons and **Show the whole width** do the same without gestures, and **Scroll** lets one finger slide the plan instead of drawing.
 - **Shop with it.** The **Map** button on the shop's list opens the plan with a dotted route from where you are, past every aisle that still has items (in the aisles' walking order), to the checkout. The route stays on the walkways. The next aisle is highlighted and its items are listed under the map, ready to tick off.
 - **My aisle order or Shortest walk.** Two buttons under the map choose how the route is made, per shop. *My aisle order* follows the aisles as you numbered them. *Shortest walk* works out the order with the fewest squares to walk, from where you are to the checkout, and says how many squares it saves; the shop's list then shows the aisles in that order too. Up to nine aisles with items left it is the true shortest order on the plan; with more it is a very good one, and never longer than your own order.
+- **Zoom.** Pinch the map, or use − and +, to zoom in; slide to move around it. **Show the whole map** goes back. Zoom and position stay while you tick things off.
 - **Where you are** is taken from the last thing you ticked off, or the entrance at the start of a trip. The phone does not sense your position indoors.
 - Tap any aisle on the map to see its items. Items with no aisle, or in an aisle that is not drawn, stay in the list and are counted under the map.
 
