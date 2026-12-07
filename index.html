@@ -214,11 +214,17 @@
   .planbar::-webkit-scrollbar{display:none;}
   .ptool{flex:0 0 auto;font-family:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap;}
   .ptool.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
-  .plangrid{display:grid;gap:2px;margin:12px 20px 16px;touch-action:none;user-select:none;-webkit-user-select:none;}
-  .pcell{aspect-ratio:1;border-radius:5px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted);}
+  .plangrid{display:grid;gap:2px;margin:12px 20px 16px;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .pcell{aspect-ratio:1;border-radius:5px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:inherit;font-weight:600;color:var(--muted);overflow:hidden;}
+  .plangrid .pcell{aspect-ratio:auto;border-radius:var(--pr,5px);}
   .pcell.a{background:var(--spruce-soft);border-color:transparent;color:var(--spruce-text);}
   .pcell.io{background:var(--amber-soft);border-color:transparent;color:var(--amber-text);}
-  .planmap{display:block;width:calc(100% - 40px);max-height:46vh;margin:14px 20px 0;}
+  .planmap{display:block;width:100%;}
+  .mapbox{margin:14px 20px 0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .zoombar{display:flex;align-items:center;gap:8px;padding:10px 20px 0;}
+  .zb{flex:0 0 auto;width:44px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:21px;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation;}
+  .zl{border:none;background:none;color:var(--spruce-text);font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 6px;cursor:pointer;touch-action:manipulation;}
+  .zhint{font-size:12.5px;color:var(--muted);padding:0 6px;}
   .planmap text{font-family:'Inter',-apple-system,sans-serif;font-weight:600;}
   .planmap [data-sec]{cursor:pointer;}
   .planhd{padding:16px 20px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
@@ -245,12 +251,14 @@
   .syrow .ss{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.45;}
   .syrow select{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--card);}
   .syrow select.need{border-color:var(--danger);background:var(--danger-soft);}
-  .planwrap{overflow-x:auto;margin:12px 20px 16px;-webkit-overflow-scrolling:touch;}
-  .planwrap .plangrid{margin:0;}
+  [hidden]{display:none!important;}
+  .planbox{margin:12px 20px 0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .planbox .plangrid{margin:0 auto;}
+  .minirow{display:flex;align-items:center;gap:12px;padding:12px 20px 0;}
+  .minimap{flex:0 0 auto;touch-action:none;cursor:pointer;}
+  .minimap svg{display:block;border:1px solid var(--line);border-radius:6px;}
   .plansize{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
   .plansize .tool{padding:11px 8px;font-size:13px;}
-  .mapwrap2{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-  .planmap.big{max-height:none;}
 </style>
 </head>
 <body>
@@ -1062,7 +1070,9 @@
     const p=planOf(st);if(!p)return false;const ids=(st.sections||[]).map(x=>x.id);
     return Object.keys(p.cells).some(k=>ids.indexOf(p.cells[k])>-1);
   }
-  let planTool='in',planSel=null,planBig=false;
+  let planTool='in',planSel=null;
+  let planEZ=0,planJump='';            // drawing: size of one square in px (0 = fill the width), and where to look after the plan has grown
+  let planZ=1,planPan={x:0,y:0},mapDragged=false;   // map: how far it is zoomed in (1 = the whole map), and which part is showing
   function openPlan(){closeShopSheet();const st=data.stores[currentStore];if(!st)return;if(planHasBlocks(st))openPlanView();else openPlanEdit();}
   function openPlanEdit(){
     const st=data.stores[currentStore];if(!st)return;
@@ -1070,7 +1080,8 @@
     if((st.sections||[]).length&&!planOf(st))st.plan={cols:8,rows:10,cells:{}};
     const p=planOf(st),vals=p?Object.keys(p.cells).map(k=>p.cells[k]):[];
     planTool=vals.indexOf('in')<0?'in':((st.sections||[])[0]||{id:''}).id;
-    renderPlanEdit();go('planEdit');
+    planEZ=0;planJump='';
+    renderPlanEdit();go('planEdit');applyPlanZoom();
   }
   function closePlanEdit(){const st=data.stores[currentStore];if(st&&planHasBlocks(st))openPlanView();else if(st)openStore(currentStore);else go('stores');}
   function cellLook(st,v){
@@ -1083,27 +1094,152 @@
       el.innerHTML='<div class="empty" style="font-style:normal">A floor plan is made of this shop’s aisles, so list those first.</div><div style="padding:0 20px"><button class="tool wide" onclick="openShopMap()">Add aisles</button></div>';
       return;
     }
-    const p=st.plan;
+    const p=st.plan,oldBox=document.getElementById('planBox'),keepX=oldBox?oldBox.scrollLeft:0,keepY=oldBox?oldBox.scrollTop:0;
     const tools=[['move','Scroll'],['in','Entrance'],['out','Checkout']].concat(secs.map((x,i)=>[x.id,(i+1)+' '+x.name])).concat([['','Erase']]);
     let h='<div class="planbar">'+tools.map(t=>'<button class="ptool'+(planTool===t[0]?' on':'')+'" data-tool="'+t[0]+'">'+esc(t[1])+'</button>').join('')+'</div>';
-    h+='<div class="hint" style="font-style:normal;padding-top:12px">Pick what to place, then tap or drag on the grid. Leave the walkways empty. Pick Scroll to move around a big plan without drawing.</div>';
-    h+='<div class="planwrap"><div class="plangrid" id="planGrid" style="grid-template-columns:repeat('+p.cols+',minmax(30px,1fr));min-width:'+(p.cols*32)+'px">';
+    h+='<div class="hint" style="font-style:normal;padding-top:12px">Pick what to place, then tap or drag on the plan. Leave the walkways empty.</div>';
+    h+='<div class="planbox" id="planBox"><div class="plangrid" id="planGrid">';
     for(let r=0;r<p.rows;r++)for(let c=0;c<p.cols;c++){const lk=cellLook(st,p.cells[c+','+r]);h+='<div class="'+lk.cls+'" data-c="'+c+'" data-r="'+r+'">'+lk.label+'</div>';}
-    h+='</div></div><div style="padding:0 20px 20px"><div class="pvw" id="planDims" style="margin:0 0 8px">Plan size: '+p.cols+' wide, '+p.rows+' long</div><div class="plansize">'+
-      [['rt','+ Row at the top'],['rb','+ Row at the bottom'],['cl','+ Column on the left'],['cr','+ Column on the right'],['r-','\u2212 Last row'],['c-','\u2212 Last column']]
+    h+='</div></div>';
+    h+='<div class="zoombar"><button class="zb" id="peOut" aria-label="Smaller squares">&#8722;</button><button class="zb" id="peIn" aria-label="Bigger squares">+</button>'+
+       '<button class="zl" id="peFit" hidden>Show the whole plan</button><span class="zhint" id="peHint">You see the whole plan. Tap + for bigger squares.</span></div>';
+    h+='<div class="minirow" id="miniRow" hidden><div class="minimap" id="planMini"></div><div class="zhint" style="padding:0">The frame is the part you see. Tap or drag this small plan to move, or slide the big one with two fingers.</div></div>';
+    h+='<div style="padding:16px 20px 20px"><div class="pvw" id="planDims" style="margin:0 0 8px">Plan size: '+p.cols+' wide, '+p.rows+' long</div><div class="plansize">'+
+      [['rt','+ Row at the top'],['rb','+ Row at the bottom'],['cl','+ Column on the left'],['cr','+ Column on the right'],['r-','− Last row'],['c-','− Last column']]
         .map(a=>'<button class="tool" data-rs="'+a[0]+'">'+a[1]+'</button>').join('')+'</div><button class="textbtn" id="planClear">Clear the plan</button></div>';
     el.innerHTML=h;
-    const applyTouch=()=>{const g=document.getElementById('planGrid');if(g)g.style.touchAction=planTool==='move'?'auto':'none';};
-    el.querySelectorAll('.ptool').forEach(b=>b.onclick=()=>{planTool=b.dataset.tool;el.querySelectorAll('.ptool').forEach(x=>x.classList.toggle('on',x===b));applyTouch();});
+    el.querySelectorAll('.ptool').forEach(b=>b.onclick=()=>{planTool=b.dataset.tool;el.querySelectorAll('.ptool').forEach(x=>x.classList.toggle('on',x===b));});
     el.querySelectorAll('.plansize button').forEach(b=>b.onclick=()=>planResize(b.dataset.rs));
-    applyTouch();
+    document.getElementById('peOut').onclick=()=>planZoomStep(-1);
+    document.getElementById('peIn').onclick=()=>planZoomStep(1);
+    document.getElementById('peFit').onclick=()=>{planEZ=0;applyPlanZoom();};
     document.getElementById('planClear').onclick=()=>{if(confirm('Remove everything from this plan?')){st.plan.cells={};save();renderPlanEdit();}};
-    const grid=document.getElementById('planGrid');let painting=false;
+    const grid=document.getElementById('planGrid'),box=document.getElementById('planBox'),scr=document.getElementById('planEdit'),tp=new Map();
+    applyPlanZoom();
+    box.scrollLeft=planJump==='r'?1e6:(planJump==='l'?0:keepX);box.scrollTop=planJump==='b'?1e6:(planJump==='t'?0:keepY);planJump='';planMiniView();
+    // One finger draws (or slides the plan when Scroll is picked). Two fingers always slide the plan, and pinching changes the size of the squares.
+    let painting=false,before=null,two=null,gest=false,last=null,travel=0,edgeRaf=0,raf=0;
     const paintAt=(x,y)=>{const t=document.elementFromPoint(x,y);if(t&&t.classList&&t.classList.contains('pcell')&&grid.contains(t))paintCell(+t.dataset.c,+t.dataset.r,t);};
-    const stop=()=>{if(painting){painting=false;save();}};
-    grid.addEventListener('pointerdown',e=>{if(planTool==='move')return;painting=true;e.preventDefault();paintAt(e.clientX,e.clientY);});
-    grid.addEventListener('pointermove',e=>{if(painting){e.preventDefault();paintAt(e.clientX,e.clientY);}});
-    grid.addEventListener('pointerup',stop);grid.addEventListener('pointercancel',stop);
+    const redraw=()=>{grid.querySelectorAll('.pcell').forEach(n=>{const lk=cellLook(st,st.plan.cells[n.dataset.c+','+n.dataset.r]);if(n.className!==lk.cls)n.className=lk.cls;if(n.textContent!==lk.label)n.textContent=lk.label;});};
+    // slide the plan; what it cannot use (it is at its edge, or the whole plan is showing) scrolls the page instead
+    const pan=(dx,dy)=>{const y0=box.scrollTop;box.scrollLeft-=dx;box.scrollTop-=dy;const rest=dy-(y0-box.scrollTop);if(Math.abs(rest)>0.5)scr.scrollTop-=rest;planMiniView();};
+    const span=()=>{const a=Array.from(tp.values());return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
+    const mid=()=>{const a=Array.from(tp.values());return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};};
+    const flush=()=>{
+      raf=0;if(tp.size!==2||!two)return;
+      const m=mid();pan(m.x-two.m.x,m.y-two.m.y);two.m=m;
+      const k=span()/two.d;if(!two.zooming&&Math.abs(k-1)>0.08)two.zooming=true;         // a small wobble while sliding is not a pinch
+      if(two.zooming)planZoomTo(two.cell*k,m.x,m.y);
+    };
+    // drawing towards the edge of a zoomed-in plan moves the plan along, so a long shelf can be drawn in one go
+    const edgeStep=()=>{
+      edgeRaf=0;if(!painting||!last)return;
+      const r=box.getBoundingClientRect(),M=26;let vx=0,vy=0;
+      if(last.x<r.left+M)vx=-1;else if(last.x>r.right-M)vx=1;
+      if(last.y<r.top+M)vy=-1;else if(last.y>r.bottom-M)vy=1;
+      if(!vx&&!vy)return;
+      const x0=box.scrollLeft,y0=box.scrollTop;box.scrollLeft+=vx*5;box.scrollTop+=vy*5;
+      if(box.scrollLeft!==x0||box.scrollTop!==y0){paintAt(Math.max(r.left+2,Math.min(r.right-2,last.x)),Math.max(r.top+2,Math.min(r.bottom-2,last.y)));planMiniView();edgeRaf=requestAnimationFrame(edgeStep);}
+    };
+    box.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      e.preventDefault();try{box.setPointerCapture(e.pointerId);}catch(x){}
+      tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(tp.size===1){
+        travel=0;last={x:e.clientX,y:e.clientY};
+        if(planTool!=='move'&&!gest){painting=true;before=JSON.stringify(st.plan.cells);paintAt(e.clientX,e.clientY);}
+      }else if(tp.size===2){
+        if(painting){painting=false;st.plan.cells=JSON.parse(before);redraw();}      // the first finger was the start of a two-finger slide, not a drawing
+        gest=true;two={d:span()||1,cell:planCellPx(),m:mid(),zooming:false};
+      }
+    });
+    box.addEventListener('pointermove',e=>{
+      const was=tp.get(e.pointerId);if(!was)return;
+      e.preventDefault();tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(tp.size===1){
+        if(painting){
+          last={x:e.clientX,y:e.clientY};travel+=Math.abs(e.clientX-was.x)+Math.abs(e.clientY-was.y);
+          paintAt(e.clientX,e.clientY);
+          if(travel>14&&!edgeRaf)edgeRaf=requestAnimationFrame(edgeStep);
+        }else if(planTool==='move'&&!gest)pan(e.clientX-was.x,e.clientY-was.y);
+      }else if(tp.size===2&&two&&!raf)raf=requestAnimationFrame(flush);   // both fingers report one after the other: wait until both have
+    });
+    const up=e=>{
+      if(!tp.has(e.pointerId))return;
+      if(raf){cancelAnimationFrame(raf);flush();}
+      tp.delete(e.pointerId);
+      if(tp.size<2)two=null;
+      if(!tp.size){
+        if(painting){painting=false;save();if(!document.getElementById('miniRow').hidden){drawPlanMini();planMiniView();}}
+        gest=false;last=null;
+      }
+    };
+    box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+    // the small plan: tap or drag on it to choose which part of the big plan to look at
+    const mini=document.getElementById('planMini');let mdown=false;
+    const jump=e=>{
+      const sv=document.getElementById('miniSvg');if(!sv)return;const r=sv.getBoundingClientRect();
+      box.scrollLeft=(e.clientX-r.left)/r.width*grid.offsetWidth-box.clientWidth/2;
+      box.scrollTop=(e.clientY-r.top)/r.height*grid.offsetHeight-box.clientHeight/2;planMiniView();
+    };
+    mini.addEventListener('pointerdown',e=>{mdown=true;e.preventDefault();try{mini.setPointerCapture(e.pointerId);}catch(x){}jump(e);});
+    mini.addEventListener('pointermove',e=>{if(mdown){e.preventDefault();jump(e);}});
+    ['pointerup','pointercancel'].forEach(t=>mini.addEventListener(t,()=>{mdown=false;}));
+  }
+  function planCellPx(){const c=document.querySelector('#planGrid .pcell');return c?c.getBoundingClientRect().width:32;}
+  const PLAN_ZOOMS=[20,30,42,56,64];
+  // the size of a square when the whole plan is to be seen at once
+  function planFitPx(){
+    const box=document.getElementById('planBox'),st=data.stores[currentStore];if(!box||!st||!st.plan||!box.clientWidth)return null;
+    const p=st.plan,W0=box.clientWidth,maxH=Math.max(240,Math.round(window.innerHeight*0.5));
+    let gap=2,c=Math.min((W0-(p.cols-1)*2)/p.cols,(maxH-(p.rows-1)*2)/p.rows);
+    if(c<14){gap=1;c=Math.min((W0-(p.cols-1))/p.cols,(maxH-(p.rows-1))/p.rows);}        // small squares get thinner gaps
+    return {p:p,W0:W0,maxH:maxH,gap:gap,cell:Math.max(5,Math.min(56,Math.floor(c*10)/10))};
+  }
+  function applyPlanZoom(){
+    const g=document.getElementById('planGrid'),box=document.getElementById('planBox'),F=planFitPx();if(!g||!F)return;
+    const p=F.p;if(planEZ&&planEZ<=F.cell+0.5)planEZ=0;                    // zoomed out as far as the whole plan: stay there
+    const cell=planEZ?Math.min(64,planEZ):F.cell,gap=planEZ?(cell<14?1:2):F.gap,w=p.cols*cell+(p.cols-1)*gap,h=p.rows*cell+(p.rows-1)*gap;
+    g.style.gridTemplateColumns='repeat('+p.cols+','+cell+'px)';g.style.gridAutoRows=cell+'px';g.style.gap=gap+'px';g.style.width=w+'px';
+    g.style.fontSize=(cell<12?0:Math.min(12,cell*0.42))+'px';g.style.setProperty('--pr',(cell<14?2:5)+'px');
+    box.style.height=Math.ceil(Math.min(h,F.maxH))+'px';
+    const big=w>F.W0+1||h>F.maxH+1,more=PLAN_ZOOMS.some(v=>v>cell+0.6&&v>F.cell*1.15);
+    const fit=document.getElementById('peFit'),hint=document.getElementById('peHint'),zo=document.getElementById('peOut'),zi=document.getElementById('peIn');
+    fit.hidden=!planEZ;hint.hidden=!!planEZ;hint.textContent=more?'You see the whole plan. Tap + for bigger squares.':'You see the whole plan.';
+    zo.disabled=!planEZ;zi.disabled=!more;zo.style.opacity=zo.disabled?.4:1;zi.style.opacity=zi.disabled?.4:1;
+    document.getElementById('miniRow').hidden=!big;if(big)drawPlanMini();
+    planMiniView();
+  }
+  // + and − go between a few sizes: the whole plan, then squares big enough to tap
+  function planZoomStep(dir){
+    const F=planFitPx();if(!F)return;const cur=planCellPx(),lv=[F.cell].concat(PLAN_ZOOMS.filter(v=>v>F.cell*1.15));let t;
+    if(dir>0){t=lv.find(v=>v>cur+0.6);if(!t)return;}
+    else{const lower=lv.filter(v=>v<cur-0.6);if(!lower.length)return;t=lower[lower.length-1];}
+    if(t===F.cell){planEZ=0;applyPlanZoom();}else planZoomTo(t);
+  }
+  // change the size of the squares, keeping the spot under the fingers (or the middle of the view) where it is
+  function planZoomTo(px,cx,cy){
+    const g=document.getElementById('planGrid'),box=document.getElementById('planBox');if(!g||!box)return;const r=g.getBoundingClientRect();
+    if(cx===undefined){const b=box.getBoundingClientRect();cx=b.left+b.width/2;cy=b.top+b.height/2;}
+    const fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;
+    planEZ=Math.max(5,Math.min(64,Math.round(px*10)/10));applyPlanZoom();
+    const r2=g.getBoundingClientRect();
+    box.scrollLeft+=(r2.left+fx*r2.width)-cx;box.scrollTop+=(r2.top+fy*r2.height)-cy;planMiniView();
+  }
+  // the small plan under a zoomed-in plan: everything that is drawn, and a frame around the part on screen
+  function drawPlanMini(){
+    const m=document.getElementById('planMini'),st=data.stores[currentStore];if(!m||!st||!st.plan)return;
+    const p=st.plan,k=Math.min(132/p.cols,104/p.rows);
+    let g='<svg id="miniSvg" width="'+Math.round(p.cols*k)+'" height="'+Math.round(p.rows*k)+'" viewBox="0 0 '+p.cols+' '+p.rows+'" preserveAspectRatio="none" role="img" aria-label="The whole plan, small"><rect width="'+p.cols+'" height="'+p.rows+'" style="fill:var(--card)"/>';
+    for(const key in p.cells){const xy=key.split(','),v=p.cells[key];g+='<rect x="'+xy[0]+'" y="'+xy[1]+'" width="1" height="1" style="fill:var(--'+((v==='in'||v==='out')?'amber':'spruce')+')"/>';}
+    g+='<rect id="miniView" x="0" y="0" width="'+p.cols+'" height="'+p.rows+'" vector-effect="non-scaling-stroke" style="fill:var(--ink);fill-opacity:.1;stroke:var(--ink);stroke-width:2"/></svg>';
+    m.innerHTML=g;
+  }
+  function planMiniView(){
+    const v=document.getElementById('miniView'),box=document.getElementById('planBox'),g=document.getElementById('planGrid'),st=data.stores[currentStore];
+    if(!v||!box||!g||!st||!st.plan||!g.offsetWidth)return;const p=st.plan,gw=g.offsetWidth,gh=g.offsetHeight;
+    v.setAttribute('x',box.scrollLeft/gw*p.cols);v.setAttribute('y',box.scrollTop/gh*p.rows);
+    v.setAttribute('width',Math.min(1,box.clientWidth/gw)*p.cols);v.setAttribute('height',Math.min(1,box.clientHeight/gh)*p.rows);
   }
   function paintCell(c,r,elm){
     const st=data.stores[currentStore],p=st.plan,k=c+','+r;
@@ -1128,9 +1264,11 @@
     if(what==='rt'||what==='rb'){
       if(p.rows>=L.rows){flash('That is as long as a plan can be');return;}
       p.rows++;if(what==='rt')shift(0,1);
+      planJump=what==='rt'?'t':'b';
     }else if(what==='cl'||what==='cr'){
       if(p.cols>=L.cols){flash('That is as wide as a plan can be');return;}
       p.cols++;if(what==='cl')shift(1,0);
+      planJump=what==='cl'?'l':'r';                                        // show the new column
     }else if(what==='r-'){
       if(p.rows<=L.min)return;
       const last=(c,r)=>r===p.rows-1;
@@ -1145,7 +1283,7 @@
     save();renderPlanEdit();
   }
 
-  function openPlanView(){const st=data.stores[currentStore];if(!st)return;planSel=null;document.getElementById('pvTitle').textContent=st.name;renderPlanView();go('planView');}
+  function openPlanView(){const st=data.stores[currentStore];if(!st)return;planSel=null;planZ=1;planPan={x:0,y:0};document.getElementById('pvTitle').textContent=st.name;renderPlanView();go('planView');sizePlanMap();}
   function closePlanView(){if(data.stores[currentStore])openStore(currentStore);else go('stores');}
   // what the map needs to know: where each aisle is, how many items are left in it, and which aisles are still to visit
   function planInfo(st){
@@ -1316,8 +1454,7 @@
     const sel=planSel||next;
     const pts=floorRoute(info,start);
     const mid=c=>(c[0]*S+S/2)+','+(c[1]*S+S/2);
-    const roomy=p.cols>10||p.rows>13;
-    let g='<div class="mapwrap2"><svg class="planmap'+(planBig&&roomy?' big':'')+'"'+(planBig&&roomy?' style="width:'+Math.max(p.cols*30,300)+'px;min-width:calc(100% - 40px)"':'')+' viewBox="0 0 '+(p.cols*S)+' '+(p.rows*S)+'" role="img" aria-label="Floor plan of '+esc(st.name)+'">';
+    let g='<div class="mapbox" id="mapBox"><svg class="planmap" id="planSvg" viewBox="0 0 '+(p.cols*S)+' '+(p.rows*S)+'" role="img" aria-label="Floor plan of '+esc(st.name)+'">';
     g+='<rect x="0.5" y="0.5" width="'+(p.cols*S-1)+'" height="'+(p.rows*S-1)+'" rx="10" style="fill:var(--card);stroke:var(--line)"/>';
     [['in',info.inC,'In'],['out',info.outC,'Out']].forEach(a=>{
       if(!a[1])return;
@@ -1341,15 +1478,19 @@
     });
     if(pts.length>1)g+='<polyline points="'+pts.map(mid).join(' ')+'" style="fill:none;stroke:var(--amber);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 8"/>';
     if(pts.length)g+='<circle cx="'+(pts[0][0]*S+S/2)+'" cy="'+(pts[0][1]*S+S/2)+'" r="7.5" style="fill:var(--amber);stroke:var(--card);stroke-width:3"/>';
-    g+='</svg></div>'+(roomy?'<button class="cartlink" id="planZoom" style="padding:10px 20px 0">'+(planBig?'Fit the map on the screen':'Make the map bigger')+'</button>':'');
+    g+='</svg></div><div class="zoombar"><button class="zb" id="zOut" aria-label="Zoom out">&#8722;</button><button class="zb" id="zIn" aria-label="Zoom in">+</button>'+
+      '<button class="zl" id="zFit" hidden>Show the whole map</button><span class="zhint" id="zHint">Pinch with two fingers to zoom in</span></div>';
     g+='<div class="routepick"><div class="seg"><button'+(way.fast?'':' class="on"')+' onclick="setPlanRoute(\'order\')">My aisle order</button><button'+(way.fast?' class="on"':'')+' onclick="setPlanRoute(\'fast\')">Shortest walk</button></div>'+
       '<div class="routenote" id="routeNote">'+(!way.fast?'The line follows your aisles in the order you numbered them.':
         (info.todo.length<2?'The line takes the shortest way to what is left.':
         (way.saved?'The line takes '+(way.sure?'the shortest way':'a shorter way')+': '+way.saved+(way.saved===1?' square':' squares')+' less walking than your aisle order.':
                    (way.sure?'Your aisle order is already the shortest way.':'No shorter way found than your aisle order.'))))+'</div></div>';
     mapEl.innerHTML=g;
-    const zb=document.getElementById('planZoom');if(zb)zb.onclick=()=>{planBig=!planBig;renderPlanView();};
-    mapEl.querySelectorAll('[data-sec]').forEach(n=>n.onclick=()=>{planSel=n.getAttribute('data-sec');renderPlanView();});
+    document.getElementById('zOut').onclick=()=>zoomPlanMap(planZ/1.5);
+    document.getElementById('zIn').onclick=()=>zoomPlanMap(planZ*1.5);
+    document.getElementById('zFit').onclick=()=>{planPan={x:0,y:0};zoomPlanMap(1);};
+    bindPlanMap();sizePlanMap();
+    mapEl.querySelectorAll('[data-sec]').forEach(n=>n.onclick=()=>{if(mapDragged)return;planSel=n.getAttribute('data-sec');renderPlanView();});
     if(!info.open.length){
       panel.innerHTML='<div class="celebrate"><div class="big">&#127881;</div><div class="ct">All done at '+esc(st.name)+'</div><div class="cs">Everything on this list is in the cart.</div></div>';
       return;
@@ -1367,6 +1508,77 @@
     }
     if(info.loose)panel.insertAdjacentHTML('beforeend','<div class="hint">'+info.loose+(info.loose===1?' item is':' items are')+' not on the map, because the aisle is not set or not drawn. You will find '+(info.loose===1?'it':'them')+' in the list.</div>');
   }
+
+  // ----- zooming and sliding the map -----
+  // how the map fits: scale that shows the whole plan in the space above the list
+  function planFit(){
+    const st=data.stores[currentStore],box=document.getElementById('mapBox');if(!st||!st.plan||!box||!box.clientWidth)return null;
+    const p=st.plan,W0=box.clientWidth,maxH=Math.round(window.innerHeight*0.46),f=Math.min(W0/(p.cols*40),maxH/(p.rows*40));
+    return {p:p,W0:W0,maxH:maxH,f:f,zmax:Math.max(2.5,Math.min(8,64/(40*f)))};       // zoom in until a square is about as big as a fingertip
+  }
+  function sizePlanMap(){
+    const box=document.getElementById('mapBox'),svg=document.getElementById('planSvg'),F=planFit();if(!F||!svg)return;
+    planZ=Math.max(1,Math.min(F.zmax,planZ));
+    const w=F.p.cols*40*F.f*planZ,h=F.p.rows*40*F.f*planZ;
+    svg.style.width=w+'px';svg.style.height=h+'px';svg.style.marginLeft=Math.max(0,(F.W0-w)/2)+'px';
+    box.style.height=Math.ceil(Math.min(h,planZ>1.01?Math.round(window.innerHeight*0.52):F.maxH))+'px';
+    box.scrollLeft=planPan.x;box.scrollTop=planPan.y;planPan={x:box.scrollLeft,y:box.scrollTop};
+    const fit=document.getElementById('zFit'),hint=document.getElementById('zHint'),zi=document.getElementById('zIn'),zo=document.getElementById('zOut');
+    if(fit){fit.hidden=planZ<=1.01;hint.hidden=!fit.hidden;zo.disabled=planZ<=1.01;zi.disabled=planZ>=F.zmax-0.01;zo.style.opacity=zo.disabled?.4:1;zi.style.opacity=zi.disabled?.4:1;}
+  }
+  // zoom to z, keeping the spot under the fingers (or the middle of the map) where it is
+  function zoomPlanMap(z,cx,cy){
+    const box=document.getElementById('mapBox'),svg=document.getElementById('planSvg');if(!box||!svg)return;
+    const b=box.getBoundingClientRect(),r=svg.getBoundingClientRect();
+    if(cx===undefined){cx=b.left+b.width/2;cy=b.top+b.height/2;}
+    const fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;
+    planZ=z;planPan={x:box.scrollLeft,y:box.scrollTop};sizePlanMap();
+    const r2=svg.getBoundingClientRect();
+    box.scrollLeft+=(r2.left+fx*r2.width)-cx;box.scrollTop+=(r2.top+fy*r2.height)-cy;
+    planPan={x:box.scrollLeft,y:box.scrollTop};
+  }
+  // slide the map; what the map cannot use (it is at its edge, or not zoomed in) scrolls the page instead
+  function panPlanMap(dx,dy){
+    const box=document.getElementById('mapBox');if(!box)return;
+    const y0=box.scrollTop;box.scrollLeft-=dx;box.scrollTop-=dy;
+    const rest=dy-(y0-box.scrollTop);
+    if(Math.abs(rest)>0.5)document.getElementById('planView').scrollTop-=rest;
+    planPan={x:box.scrollLeft,y:box.scrollTop};
+  }
+  function bindPlanMap(){
+    const box=document.getElementById('mapBox');if(!box)return;
+    const tp=new Map();let two=null,travel=0;
+    const span=()=>{const a=Array.from(tp.values());return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
+    const mid=()=>{const a=Array.from(tp.values());return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};};
+    let raf=0;
+    const flush=()=>{
+      raf=0;if(tp.size!==2||!two)return;
+      const m=mid();panPlanMap(m.x-two.m.x,m.y-two.m.y);two.m=m;
+      const k=span()/two.d;if(!two.zooming&&Math.abs(k-1)>0.06)two.zooming=true;
+      if(two.zooming)zoomPlanMap(two.z*k,m.x,m.y);
+    };
+    box.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(tp.size===1){travel=0;mapDragged=false;}
+      else if(tp.size===2){two={d:span()||1,z:planZ,m:mid(),zooming:false};mapDragged=true;}
+    });
+    box.addEventListener('pointermove',e=>{
+      const was=tp.get(e.pointerId);if(!was)return;
+      tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(tp.size===1){
+        const dx=e.clientX-was.x,dy=e.clientY-was.y;travel+=Math.abs(dx)+Math.abs(dy);
+        if(travel>8){mapDragged=true;panPlanMap(dx,dy);}                   // a small wobble is a tap on an aisle, not a slide
+      }else if(tp.size===2&&two&&!raf)raf=requestAnimationFrame(flush);   // both fingers report one after the other: wait until both have
+    });
+    const up=e=>{if(!tp.has(e.pointerId))return;if(raf){cancelAnimationFrame(raf);flush();}tp.delete(e.pointerId);if(tp.size<2)two=null;};
+    box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+    box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')up(e);});
+  }
+  window.addEventListener('resize',()=>{
+    const v=document.getElementById('planView');if(v&&v.classList.contains('active'))sizePlanMap();
+    const e=document.getElementById('planEdit');if(e&&e.classList.contains('active'))applyPlanZoom();
+  });
 
   let aisleItem=null;
   function openAislePicker(it){
@@ -2155,7 +2367,7 @@
   // ================= UPDATE ON REQUEST =================
   // The saved copy of the app never changes by itself. Tapping "Check for update" asks the server for
   // version.json, and only if it names a newer version are the files downloaded and swapped in.
-  const APP_VERSION='1.7.0';
+  const APP_VERSION='1.8.0';
   const APP_CACHE='aisle-app';
   function setVer(msg){const e=document.getElementById('verStatus');if(e)e.textContent=msg;}
   let updating=false;
